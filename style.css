@@ -1,0 +1,30 @@
+/* Silverpine Library - shared styles for all three pages */
+body {
+    background: #f7f5f0;
+    font-family: Georgia, serif;
+}
+
+.hero {
+    background: #2f4a3a;
+    color: #fff;
+    padding: 4rem 0;
+}
+.badge-public {
+    background: #2f4a3a;
+}
+
+.img-placeholder {
+    height: 200px;
+    background: #e6e6e6;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+}
+.badge-restricted {
+    background: #b5651d;
+}
+.badge-pending {
+    background: #6c757d;
+}
