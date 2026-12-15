@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}My requests - Silverpine Library{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-2">My access requests</h1>
+<p class="text-muted mb-4">Track the requests you have made to view restricted items. Once a request is approved, you can view that item.</p>
+
+<div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Visit date</th>
+                <th scope="col">Submitted</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><a href="{{ url_for('item', item_id=6) }}">Languages of Katherine</a></td>
+                <td>Research for a community language project.</td>
+                <td>2026-12-20</td>
+                <td>2026-12-14</td>
+                <td><span class="badge badge-pending">Pending</span></td>
+            </tr>
+            <tr>
+                <td><a href="{{ url_for('item', item_id=11) }}">Dark Emu</a></td>
+                <td>Reading for a university essay.</td>
+                <td>2026-12-18</td>
+                <td>2026-12-12</td>
+                <td><span class="badge bg-success">Approved</span></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<p class="text-muted small">Want to request another item? Browse the <a href="{{ url_for('index') }}">collection</a> and open a restricted item.</p>
+{% endblock %}

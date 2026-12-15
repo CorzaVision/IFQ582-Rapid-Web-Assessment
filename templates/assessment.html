@@ -26,16 +26,16 @@
             <div class="col-lg-6">
                 <h2 class="h5">Cultural protocols</h2>
                 <p class="text-muted small">Tick every protocol that applies to this item.</p>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p1"><label class="form-check-label" for="p1">Images of deceased persons</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p2"><label class="form-check-label" for="p2">Restricted gender knowledge</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p3" checked><label class="form-check-label" for="p3">Elder approval required</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p4"><label class="form-check-label" for="p4">Community consultation</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p5"><label class="form-check-label" for="p5">Names withheld</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p6"><label class="form-check-label" for="p6">Sensitive location details</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p7"><label class="form-check-label" for="p7">Seasonal restriction</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p8"><label class="form-check-label" for="p8">No reproduction</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p9"><label class="form-check-label" for="p9">Family permission</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="p10"><label class="form-check-label" for="p10">Educational use only</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="1" id="p1"><label class="form-check-label" for="p1">Images of deceased persons</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="2" id="p2"><label class="form-check-label" for="p2">Restricted gender knowledge</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="3" id="p3" checked><label class="form-check-label" for="p3">Elder approval required</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="4" id="p4"><label class="form-check-label" for="p4">Community consultation</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="5" id="p5"><label class="form-check-label" for="p5">Names withheld</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="6" id="p6"><label class="form-check-label" for="p6">Sensitive location details</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="7" id="p7"><label class="form-check-label" for="p7">Seasonal restriction</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="8" id="p8"><label class="form-check-label" for="p8">No reproduction</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="9" id="p9"><label class="form-check-label" for="p9">Family permission</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="10" id="p10"><label class="form-check-label" for="p10">Educational use only</label></div>
             </div>
         </div>
         <section class="mt-5">
@@ -55,20 +55,20 @@
                 </div>
             </div>
 
-            <form>
+            <form method="post" action="{{ url_for('add_comment', item_id=1) }}">
                 <label for="newComment" class="form-label">Add a comment</label>
-                <textarea class="form-control mb-2" id="newComment" rows="3"></textarea>
+                <textarea class="form-control mb-2" id="newComment" name="comm_text" rows="3" required></textarea>
                 <button type="submit" class="btn btn-outline-dark">Post comment</button>
             </form>
         </section>
 
         <section class="mt-5">
             <h2 class="h4">Final decision</h2>
-            <form class="row g-3">
+            <form class="row g-3" id="decisionForm" method="post" action="{{ url_for('record_decision', item_id=1) }}">
                 <div class="col-md-4">
                     <label for="accessLevel" class="form-label">Access level</label>
-                    <select class="form-select" id="accessLevel">
-                        <option selected>Choose...</option>
+                    <select class="form-select" id="accessLevel" name="access_level" required>
+                        <option value="" selected>Choose...</option>
                         <option>Public</option>
                         <option>Restricted</option>
                         <option>Private</option>
@@ -76,7 +76,7 @@
                 </div>
                 <div class="col-12">
                     <label for="decisionReason" class="form-label">Reason for decision</label>
-                    <textarea class="form-control" id="decisionReason" rows="3"></textarea>
+                    <textarea class="form-control" id="decisionReason" name="decision_reason" rows="3" required></textarea>
                 </div>
                 <div class="col-12">
                     <button type="submit" class="btn btn-dark">Save decision</button>
