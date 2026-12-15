@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Access requests - Silverpine Library{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-2">Access requests</h1>
+<p class="text-muted mb-4">Review requests from public users to view restricted items. Approving a request lets only that person view that item.</p>
+
+<div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th scope="col">Requester</th>
+                <th scope="col">Item</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Visit date</th>
+                <th scope="col">Submitted</th>
+                <th scope="col">Status</th>
+                <th scope="col">Decision</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Sarah Black<br><span class="small text-muted">sarah.black@bigpond.com</span></td>
+                <td><a href="{{ url_for('item', item_id=6) }}">Languages of Katherine</a></td>
+                <td>Research for a community language project.</td>
+                <td>2026-12-20</td>
+                <td>2026-12-14</td>
+                <td><span class="badge badge-pending">Pending</span></td>
+                <td>
+                    <form method="post" action="{{ url_for('decide_request', request_id=1) }}">
+                        <label for="note-1" class="visually-hidden">Reason for decision</label>
+                        <input type="text" class="form-control form-control-sm mb-2" id="note-1" name="decision_note" placeholder="Reason (optional)">
+                        <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-success">Approve</button>
+                        <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
+                    </form>
+                </td>
+            </tr>
+            <tr>
+                <td>Peta Jackson<br><span class="small text-muted">Jacko@reece.com.au</span></td>
+                <td><a href="{{ url_for('item', item_id=11) }}">Dark Emu</a></td>
+                <td>Reading for a university essay.</td>
+                <td>2026-12-18</td>
+                <td>2026-12-12</td>
+                <td><span class="badge bg-success">Approved</span></td>
+                <td class="text-muted small">Decided by Jerry Roberts</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}{% if editing %}Edit item{% else %}Add item{% endif %} - Silverpine Library{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-4">{% if editing %}Edit item{% else %}Add a new item{% endif %}</h1>
+
+<form method="post" action="{% if editing %}{{ url_for('edit_item', item_id=item_id) }}{% else %}{{ url_for('new_item') }}{% endif %}" novalidate>
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label for="title" class="form-label">Title</label>
+            <input type="text" class="form-control" id="title" name="title" maxlength="150" required>
+        </div>
+        <div class="col-md-4">
+            <label for="publish_date" class="form-label">Publish date</label>
+            <input type="date" class="form-control" id="publish_date" name="publish_date">
+        </div>
+        <div class="col-md-6">
+            <label for="author" class="form-label">Author</label>
+            <input type="text" class="form-control" id="author" name="author" maxlength="150" required>
+        </div>
+        <div class="col-md-6">
+            <label for="type_name" class="form-label">Item type</label>
+            <select class="form-select" id="type_name" name="type_name" required>
+                <option value="">Choose a type</option>
+                <option>Book</option>
+                <option>Article</option>
+                <option>Artwork</option>
+                <option>Photo</option>
+                <option>Video</option>
+                <option>Audio</option>
+                <option>Manuscript</option>
+                <option>Language preservation material</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <label for="item_description" class="form-label">Description</label>
+            <textarea class="form-control" id="item_description" name="item_description" rows="3"></textarea>
+        </div>
+        <div class="col-md-6">
+            <label for="com_name" class="form-label">Community</label>
+            <select class="form-select" id="com_name" name="com_name" required>
+                <option value="">Choose a community</option>
+                <option>Wurundjeri</option>
+                <option>Noongar</option>
+                <option>Arrernte</option>
+                <option>Pitjantjatjara</option>
+                <option>Kaurna</option>
+                <option>Wiradjuri</option>
+                <option>Gamilaraay</option>
+                <option>Tiwi</option>
+                <option>Meriam</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label for="language_group" class="form-label">Language group</label>
+            <input type="text" class="form-control" id="language_group" name="language_group" maxlength="100">
+        </div>
+        <div class="col-12">
+            <label for="sensitivity_note" class="form-label">Cultural sensitivity note</label>
+            <textarea class="form-control" id="sensitivity_note" name="sensitivity_note" rows="3"></textarea>
+        </div>
+        <div class="col-md-4">
+            <label for="access_level" class="form-label">Access level</label>
+            <select class="form-select" id="access_level" name="access_level" required>
+                <option>Public</option>
+                <option>Restricted</option>
+                <option>Private</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="review_status" class="form-label">Review status</label>
+            <select class="form-select" id="review_status" name="review_status" required>
+                <option>Pending</option>
+                <option>Under review</option>
+                <option>Reviewed</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="image_file" class="form-label">Image file name</label>
+            <input type="text" class="form-control" id="image_file" name="image_file" maxlength="200" placeholder="photo.jpg">
+        </div>
+        <div class="col-12">
+            <fieldset>
+                <legend class="form-label fs-6">Cultural protocols that apply</legend>
+                <div class="row row-cols-1 row-cols-md-2">
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="1" id="p1"><label class="form-check-label" for="p1">Images of deceased persons</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="2" id="p2"><label class="form-check-label" for="p2">Restricted gender knowledge</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="3" id="p3"><label class="form-check-label" for="p3">Elder approval required</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="4" id="p4"><label class="form-check-label" for="p4">Community consultation</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="5" id="p5"><label class="form-check-label" for="p5">Names withheld</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="6" id="p6"><label class="form-check-label" for="p6">Sensitive location details</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="7" id="p7"><label class="form-check-label" for="p7">Seasonal restriction</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="8" id="p8"><label class="form-check-label" for="p8">No reproduction</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="9" id="p9"><label class="form-check-label" for="p9">Family permission</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="10" id="p10"><label class="form-check-label" for="p10">Educational use only</label></div></div>
+                </div>
+            </fieldset>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-dark">{% if editing %}Save changes{% else %}Add item{% endif %}</button>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+{% if editing %}
+<hr class="my-4">
+<form method="post" action="{{ url_for('delete_item', item_id=item_id) }}" onsubmit="return confirm('Delete this item? This cannot be undone.');">
+    <button type="submit" class="btn btn-outline-danger">Delete item</button>
+</form>
+{% endif %}
+{% endblock %}
