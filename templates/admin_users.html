@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# FRONT END: user management for Admin. Route: /admin/users. Gets: users, roles.
+  A user who is not ticked Active sends no is_active value; main.py treats that as inactive. #}
 
 {% block title %}Manage users - Silverpine Library{% endblock %}
 

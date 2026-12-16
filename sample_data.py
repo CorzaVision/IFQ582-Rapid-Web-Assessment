@@ -10,6 +10,7 @@ NOTE_GENERAL = ("Item contains Aboriginal and/or Torres Strait Islander cultural
                 "this content with respect for the cultural values and protocols of the represented communities.")
 
 
+# DATABASE: one row of the items table. 'protocols' comes from item_protocol joined to cultural_protocol.
 def _item(item_id, title, author, publish_date, description, note, type_name, com_name,
           language_group, access_level, review_status, protocols=()):
     return {
@@ -20,6 +21,7 @@ def _item(item_id, title, author, publish_date, description, note, type_name, co
     }
 
 
+# DATABASE: stand-in for the items table (16 rows, access_level and review_status filled in because the SQL has them blank).
 ITEMS = [
     _item(1, 'Indigenous Lands', 'Bevan White', '2026-04-12', 'Publication detailing historical indigenous lands across the Australian continent.', NOTE_GENERAL, 'Book', 'Wurundjeri', 'Woiwurrung', 'Public', 'Reviewed'),
     _item(2, 'Artists of Arnhem Land', 'Kim White', '2022-10-23', 'Article profiling emerging artists from Arnhem Land.', NOTE_DECEASED, 'Article', 'Noongar', 'Noongar (Nyungar)', 'Public', 'Reviewed'),
@@ -40,6 +42,8 @@ ITEMS = [
 ]
 
 
+# BACK END rule: which access levels each role may see. Guest = Public only; Public user = Public + Restricted;
+# Staff, Elder and Admin = everything. With MySQL this becomes a WHERE access_level IN (...) clause.
 def visible_levels(role):
     """Which access levels a role may see (the team's permission table)."""
     if role in ('Library Staff', 'Community Reviewer/Elder', 'Admin'):
@@ -49,6 +53,7 @@ def visible_levels(role):
     return ('Public',)
 
 
+# DATABASE: SELECT from items WHERE access_level allowed, AND type = ?, AND title/author/description LIKE ?
 def get_items(role, search='', type_name=''):
     search = search.strip().lower()
     result = []
@@ -63,6 +68,7 @@ def get_items(role, search='', type_name=''):
     return result
 
 
+# DATABASE: SELECT * FROM items WHERE item_id = ?
 def get_item(item_id):
     for item in ITEMS:
         if item['item_id'] == item_id:
@@ -72,8 +78,10 @@ def get_item(item_id):
 
 # ---- users, protocols, access requests and comments (all TEMPORARY sample rows) ----
 
+# DATABASE: user_roles table
 ROLES = ['Admin', 'Public', 'Community Reviewer/Elder', 'Library Staff']
 
+# DATABASE: users table (the real table has password_hash; here every user gets the demo hash below).
 USERS = [
     {'user_id': 1, 'username': 'James Smith', 'email': 'jsmith@gmail.com', 'role_name': 'Admin', 'isActive': True},
     {'user_id': 2, 'username': 'Sarah Black', 'email': 'sarah.black@bigpond.com', 'role_name': 'Public', 'isActive': True},
@@ -84,12 +92,14 @@ USERS = [
     {'user_id': 7, 'username': 'Olivia Parker', 'email': 'Parkes@telstra.com.au', 'role_name': 'Community Reviewer/Elder', 'isActive': True},
 ]
 
+# DATABASE: cultural_protocol table (empty in Kelleigh's SQL; the ten protocols come from our Assignment 1 design).
 PROTOCOLS = [
     (1, 'Images of deceased persons'), (2, 'Restricted gender knowledge'), (3, 'Elder approval required'),
     (4, 'Community consultation'), (5, 'Names withheld'), (6, 'Sensitive location details'),
     (7, 'Seasonal restriction'), (8, 'No reproduction'), (9, 'Family permission'), (10, 'Educational use only'),
 ]
 
+# DATABASE: view_request table (the extra fields decided_by and decision_note are not columns yet).
 VIEW_REQUESTS = [
     {'request_id': 1, 'item_id': 6, 'user_id': 2, 'purpose': 'Research for a community language project.',
      'visit_date': '2026-12-20', 'view_status': 'Pending', 'submitted_at': '2026-12-14'},
@@ -101,6 +111,7 @@ VIEW_REQUESTS = [
      'visit_date': '2026-12-22', 'view_status': 'Pending', 'submitted_at': '2026-12-15'},
 ]
 
+# DATABASE: comments table (keyed by item here; the real table links through assessment_id).
 COMMENTS = {
     6: [{'username': 'Clay Thompson', 'role_name': 'Elder', 'posted_at': '2026-12-10 16:00', 'comm_text': 'Awaiting community consultation.'},
         {'username': 'Jerry Roberts', 'role_name': 'Staff', 'posted_at': '2026-12-11 10:05', 'comm_text': 'Consultation request sent to community.'}],
@@ -125,6 +136,7 @@ def get_requests_for_user(user_id):
     return [_fill(r) for r in VIEW_REQUESTS if r['user_id'] == user_id]
 
 
+# Adds requester name, email and item title to a request row. With MySQL this is a JOIN.
 def _fill(request_row):
     row = dict(request_row)
     user = get_user(row['user_id'])
@@ -156,6 +168,7 @@ def find_user_by_email(email):
     return next((u for u in USERS if u['email'].lower() == email), None)
 
 
+# BACK END: returns the user only if the email exists, the account is active and the password hash matches.
 def check_login(email, password):
     """Return the user if the email and password are right and the account is active, else None."""
     user = find_user_by_email(email)
@@ -164,6 +177,7 @@ def check_login(email, password):
     return None
 
 
+# DATABASE: INSERT into users. Passwords are always stored hashed, never as plain text.
 def create_user(username, email, password):
     """Demo only: kept in memory, lost when the server restarts. New users are always Public."""
     user = {'user_id': max(u['user_id'] for u in USERS) + 1, 'username': username.strip(),
@@ -187,6 +201,7 @@ def protocol_names(ids):
     return [name for pid, name in PROTOCOLS if pid in wanted]
 
 
+# DATABASE: INSERT or UPDATE items, then rewrite this item's rows in item_protocol.
 def save_item(data, protocol_ids, item_id=None):
     fields = ['title', 'author', 'publish_date', 'item_description', 'sensitivity_note', 'type_name',
               'com_name', 'language_group', 'access_level', 'review_status', 'image_file']
@@ -219,6 +234,7 @@ def add_request(item_id, user_id, purpose, visit_date):
     return row
 
 
+# DATABASE: UPDATE view_request. The Pending check stops a request being decided twice.
 def decide_request(request_id, status, note, decided_by):
     for row in VIEW_REQUESTS:
         if row['request_id'] == request_id and row['view_status'] == 'Pending':

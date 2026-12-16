@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{# FRONT END: home page. Route: / (main.py index).
+  Gets: items (list), type_name (chosen filter).  Search box is in base.html; the filter buttons here send ?type= to the same page.
+  Shows a no-results message when items is empty. DATABASE: items come from get_items(). #}
 
 {% block hero %}
     <header class="hero text-center">

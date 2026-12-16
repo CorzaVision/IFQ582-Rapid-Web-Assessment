@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{# FRONT END: item assessment. Route: /assessment/<id> (main.py assessment).
+  Gets: item, protocols (all ten), comments.  The protocol tick boxes belong to the decision form through form="decisionForm".
+  The final decision form shows only when can('decide') is true. #}
 
 {% block title %}Assess {{ item.title }} - Silverpine Library{% endblock %}
 
