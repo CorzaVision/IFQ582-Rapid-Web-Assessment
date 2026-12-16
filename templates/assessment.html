@@ -57,7 +57,7 @@
             </form>
         </section>
 
-        {% if session.get('role_name') in ['Community Reviewer/Elder', 'Admin'] %}
+        {% if can('decide') %}
         <section class="mt-5">
             <h2 class="h4">Final decision</h2>
             <form class="row g-3" id="decisionForm" method="post" action="{{ url_for('record_decision', item_id=item.item_id) }}">

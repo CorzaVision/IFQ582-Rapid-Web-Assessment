@@ -29,20 +29,37 @@ def inject_csrf_token():
     return {'csrf_token': csrf_token}
 
 
-STAFF = ('Library Staff', 'Admin')
-REVIEWERS = ('Library Staff', 'Community Reviewer/Elder', 'Admin')
-DECIDERS = ('Community Reviewer/Elder', 'Admin')
+# ---- PERMISSIONS: the one place that says which roles can do what ----
+# Remove a role from a line and that role loses the page, its button and its navbar link.
+# Add a role name to give it access. No database change is needed.
+PERMISSIONS = {
+    'assessment':     ('Library Staff', 'Community Reviewer/Elder', 'Admin'),  # assessment pages and comments
+    'decide':         ('Community Reviewer/Elder', 'Admin'),                   # final access decision
+    'requests':       ('Library Staff', 'Admin'),                              # review access requests
+    'edit_items':     ('Library Staff', 'Admin'),                              # add, edit and delete items
+    'request_access': ('Public',),                                             # ask to view a restricted item
+    'my_requests':    ('Public',),                                             # see my own requests
+    'admin_users':    ('Admin',),                                              # manage users
+}
 
 
-def require_role(*roles):
-    """Route-level access control: guests go to the login page, wrong roles get a 403."""
+def can(permission):
+    return session.get('role_name') in PERMISSIONS.get(permission, ())
+
+
+@app.context_processor
+def inject_can():
+    return {'can': can}
+
+
+def require_permission(permission):
+    """Route-level access control: guests go to the login page, roles without the permission get a 403."""
     def decorator(view):
         @wraps(view)
         def wrapper(*args, **kwargs):
-            role = session.get('role_name')
-            if role is None:
+            if session.get('role_name') is None:
                 return redirect(url_for('login'))
-            if role not in roles:
+            if not can(permission):
                 abort(403)
             return view(*args, **kwargs)
         return wrapper
@@ -75,7 +92,7 @@ def check_item_form(form):
 
 
 @app.route('/item/new', methods=['GET', 'POST'])
-@require_role(*STAFF)
+@require_permission('edit_items')
 def new_item():
     if request.method == 'POST':
         errors = check_item_form(request.form)
@@ -91,7 +108,7 @@ def new_item():
 
 
 @app.route('/item/<int:item_id>/edit', methods=['GET', 'POST'])
-@require_role(*STAFF)
+@require_permission('edit_items')
 def edit_item(item_id):
     existing = sample_data.get_item(item_id)
     if existing is None:
@@ -110,7 +127,7 @@ def edit_item(item_id):
 
 
 @app.route('/item/<int:item_id>/delete', methods=['POST'])
-@require_role(*STAFF)
+@require_permission('edit_items')
 def delete_item(item_id):
     existing = sample_data.get_item(item_id)
     if existing is None:
@@ -132,7 +149,7 @@ def item(item_id):
 
 
 @app.route('/item/<int:item_id>/request', methods=['POST'])
-@require_role('Public')
+@require_permission('request_access')
 def request_access(item_id):
     item = sample_data.get_item(item_id)
     if item is None:
@@ -152,7 +169,7 @@ def request_access(item_id):
 
 
 @app.route('/assessment/<int:item_id>')
-@require_role(*REVIEWERS)
+@require_permission('assessment')
 def assessment(item_id):
     item = sample_data.get_item(item_id)
     if item is None:
@@ -162,7 +179,7 @@ def assessment(item_id):
 
 
 @app.route('/assessment/<int:item_id>/comment', methods=['POST'])
-@require_role(*REVIEWERS)
+@require_permission('assessment')
 def add_comment(item_id):
     if sample_data.get_item(item_id) is None:
         abort(404)
@@ -176,7 +193,7 @@ def add_comment(item_id):
 
 
 @app.route('/assessment/<int:item_id>/decision', methods=['POST'])
-@require_role(*DECIDERS)
+@require_permission('decide')
 def record_decision(item_id):
     if sample_data.get_item(item_id) is None:
         abort(404)
@@ -234,13 +251,13 @@ def register():
 
 
 @app.route('/requests')
-@require_role(*STAFF)
+@require_permission('requests')
 def requests():
     return render_template('requests.html', requests=sample_data.get_requests())
 
 
 @app.route('/requests/<int:request_id>/decide', methods=['POST'])
-@require_role(*STAFF)
+@require_permission('requests')
 def decide_request(request_id):
     decision = request.form.get('decision', '')
     if decision not in ('Approved', 'Rejected'):
@@ -255,20 +272,20 @@ def decide_request(request_id):
 
 
 @app.route('/my-requests')
-@require_role('Public')
+@require_permission('my_requests')
 def my_requests():
     return render_template('my_requests.html',
                            requests=sample_data.get_requests_for_user(session.get('user_id')))
 
 
 @app.route('/admin/users')
-@require_role('Admin')
+@require_permission('admin_users')
 def admin_users():
     return render_template('admin_users.html', users=sample_data.get_users(), roles=sample_data.ROLES)
 
 
 @app.route('/admin/users/<int:user_id>/update', methods=['POST'])
-@require_role('Admin')
+@require_permission('admin_users')
 def update_user(user_id):
     user = sample_data.get_user(user_id)
     if user is None:

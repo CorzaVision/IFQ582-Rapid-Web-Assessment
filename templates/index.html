@@ -20,7 +20,7 @@
         <section id="catalogue">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2 class="mb-0">Items</h2>
-                {% if session.get('role_name') in ['Library Staff', 'Admin'] %}
+                {% if can('edit_items') %}
                 <a href="{{ url_for('new_item') }}" class="btn btn-dark">Add item</a>
                 {% endif %}
             </div>

@@ -18,16 +18,16 @@
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Collection</a></li>
                     {% set role = session.get('role_name') %}
-                    {% if role in ['Library Staff', 'Community Reviewer/Elder', 'Admin'] %}
+                    {% if can('assessment') %}
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'assessment' %}active{% endif %}" href="{{ url_for('assessment', item_id=1) }}">Assessment</a></li>
                     {% endif %}
-                    {% if role in ['Library Staff', 'Admin'] %}
+                    {% if can('requests') %}
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'requests' %}active{% endif %}" href="{{ url_for('requests') }}">Requests</a></li>
                     {% endif %}
-                    {% if role == 'Public' %}
+                    {% if can('my_requests') %}
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'my_requests' %}active{% endif %}" href="{{ url_for('my_requests') }}">My requests</a></li>
                     {% endif %}
-                    {% if role == 'Admin' %}
+                    {% if can('admin_users') %}
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'admin_users' %}active{% endif %}" href="{{ url_for('admin_users') }}">Users</a></li>
                     {% endif %}
                 </ul>

@@ -144,7 +144,7 @@ def get_comments(item_id):
 # The real database stores a different hash per user. Delete this section when login uses MySQL.
 from werkzeug.security import generate_password_hash, check_password_hash
 
-DEMO_PASSWORD = 'Silverpine#2026'  # demo logins: any email in USERS above, with this password
+DEMO_PASSWORD = 'password'  # demo logins: any email in USERS above, with this password
 
 _demo_hash = generate_password_hash(DEMO_PASSWORD)
 for _user in USERS:
