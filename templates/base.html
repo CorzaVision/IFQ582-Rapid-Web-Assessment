@@ -17,17 +17,31 @@
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Collection</a></li>
-                    <li class="nav-item"><a class="nav-link {% if request.endpoint == 'item' %}active{% endif %}" href="{{ url_for('item', item_id=1) }}">Item</a></li>
+                    {% set role = session.get('role_name') %}
+                    {% if role in ['Library Staff', 'Community Reviewer/Elder', 'Admin'] %}
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'assessment' %}active{% endif %}" href="{{ url_for('assessment', item_id=1) }}">Assessment</a></li>
+                    {% endif %}
+                    {% if role in ['Library Staff', 'Admin'] %}
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'requests' %}active{% endif %}" href="{{ url_for('requests') }}">Requests</a></li>
+                    {% endif %}
+                    {% if role == 'Public' %}
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'my_requests' %}active{% endif %}" href="{{ url_for('my_requests') }}">My requests</a></li>
+                    {% endif %}
+                    {% if role == 'Admin' %}
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'admin_users' %}active{% endif %}" href="{{ url_for('admin_users') }}">Users</a></li>
+                    {% endif %}
                 </ul>
                 <form class="d-flex" role="search" id="searchForm" action="{{ url_for('index') }}" method="get">
                     <input class="form-control me-2" type="search" name="q" placeholder="Search items" aria-label="Search items">
                     <button class="btn btn-outline-light" type="submit">Search</button>
                 </form>
+                {% if role %}
+                <span class="navbar-text ms-lg-3 mt-2 mt-lg-0 small">{{ session.get('username', role) }} ({{ role }})</span>
+                <a class="btn btn-outline-light ms-lg-2 mt-2 mt-lg-0" href="{{ url_for('logout') }}">Log out</a>
+                {% else %}
+                <a class="btn btn-outline-light ms-lg-2 mt-2 mt-lg-0" href="{{ url_for('register') }}">Register</a>
                 <a class="btn btn-light ms-lg-2 mt-2 mt-lg-0" href="{{ url_for('login') }}">Log in</a>
+                {% endif %}
             </div>
         </div>
     </nav>

@@ -1,85 +1,332 @@
-from flask import Flask, render_template, redirect, url_for
+import os
+import secrets
+from functools import wraps
+
+from flask import Flask, render_template, redirect, url_for, session, request, abort, flash
+import sample_data  # TEMPORARY: replaced by database queries
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-change-me')  # set SECRET_KEY in the real environment
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax')
+DEBUG = os.environ.get('FLASK_DEBUG') == '1'  # debug is OFF unless you ask for it
+
+@app.before_request
+def csrf_protect():
+    """Reject any form post that does not carry this session's secret token."""
+    if request.method == 'POST':
+        sent = request.form.get('csrf_token', '')
+        expected = session.get('_csrf', '')
+        if not expected or not secrets.compare_digest(sent, expected):
+            abort(400)
+
+
+@app.context_processor
+def inject_csrf_token():
+    def csrf_token():
+        if '_csrf' not in session:
+            session['_csrf'] = secrets.token_hex(16)
+        return session['_csrf']
+    return {'csrf_token': csrf_token}
+
+
+STAFF = ('Library Staff', 'Admin')
+REVIEWERS = ('Library Staff', 'Community Reviewer/Elder', 'Admin')
+DECIDERS = ('Community Reviewer/Elder', 'Admin')
+
+
+def require_role(*roles):
+    """Route-level access control: guests go to the login page, wrong roles get a 403."""
+    def decorator(view):
+        @wraps(view)
+        def wrapper(*args, **kwargs):
+            role = session.get('role_name')
+            if role is None:
+                return redirect(url_for('login'))
+            if role not in roles:
+                abort(403)
+            return view(*args, **kwargs)
+        return wrapper
+    return decorator
+
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    role = session.get('role_name')
+    search = request.args.get('q', '')
+    type_name = request.args.get('type', '')
+    items = sample_data.get_items(role, search, type_name)
+    return render_template('index.html', items=items, type_name=type_name)
+
+
+def item_form_context(**extra):
+    return dict(item_types=sample_data.ITEM_TYPES, communities=sample_data.COMMUNITIES,
+                access_levels=sample_data.ACCESS_LEVELS, review_statuses=sample_data.REVIEW_STATUSES,
+                protocols=sample_data.PROTOCOLS, **extra)
+
+
+def check_item_form(form):
+    errors = []
+    for field, label in (('title', 'a title'), ('author', 'an author'), ('type_name', 'an item type'),
+                         ('com_name', 'a community'), ('access_level', 'an access level')):
+        if not form.get(field, '').strip():
+            errors.append('Please enter ' + label + '.') if field in ('title', 'author') else \
+                errors.append('Please choose ' + label + '.')
+    return errors
+
 
 @app.route('/item/new', methods=['GET', 'POST'])
+@require_role(*STAFF)
 def new_item():
-    return render_template('item_form.html', editing=False)
+    if request.method == 'POST':
+        errors = check_item_form(request.form)
+        if errors:
+            for message in errors:
+                flash(message, 'danger')
+            return render_template('item_form.html', editing=False, item=request.form,
+                                   **item_form_context()), 400
+        saved = sample_data.save_item(request.form, request.form.getlist('protocols'))
+        flash('"' + saved['title'] + '" has been added.', 'success')
+        return redirect(url_for('item', item_id=saved['item_id']))
+    return render_template('item_form.html', editing=False, **item_form_context())
+
 
 @app.route('/item/<int:item_id>/edit', methods=['GET', 'POST'])
+@require_role(*STAFF)
 def edit_item(item_id):
-    return render_template('item_form.html', editing=True, item_id=item_id)
+    existing = sample_data.get_item(item_id)
+    if existing is None:
+        abort(404)
+    if request.method == 'POST':
+        errors = check_item_form(request.form)
+        if errors:
+            for message in errors:
+                flash(message, 'danger')
+            data = dict(request.form, item_id=item_id, protocols=sample_data.protocol_names(request.form.getlist('protocols')))
+            return render_template('item_form.html', editing=True, item=data, **item_form_context()), 400
+        sample_data.save_item(request.form, request.form.getlist('protocols'), item_id)
+        flash('Changes saved.', 'success')
+        return redirect(url_for('item', item_id=item_id))
+    return render_template('item_form.html', editing=True, item=existing, **item_form_context())
+
 
 @app.route('/item/<int:item_id>/delete', methods=['POST'])
+@require_role(*STAFF)
 def delete_item(item_id):
-    return render_template('item_form.html', editing=True, item_id=item_id)
+    existing = sample_data.get_item(item_id)
+    if existing is None:
+        abort(404)
+    sample_data.delete_item(item_id)
+    flash('"' + existing['title'] + '" has been deleted.', 'success')
+    return redirect(url_for('index'))
+
 
 @app.route('/item/<int:item_id>')
 def item(item_id):
-    return render_template('item.html')
+    item = sample_data.get_item(item_id)
+    if item is None:
+        abort(404)
+    if item['access_level'] not in sample_data.visible_levels(session.get('role_name')):
+        abort(403)
+    my_request = sample_data.get_user_request(session.get('user_id'), item_id)
+    return render_template('item.html', item=item, my_request=my_request)
+
 
 @app.route('/item/<int:item_id>/request', methods=['POST'])
+@require_role('Public')
 def request_access(item_id):
+    item = sample_data.get_item(item_id)
+    if item is None:
+        abort(404)
+    if item['access_level'] != 'Restricted':
+        abort(403)
+    purpose = request.form.get('purpose', '').strip()
+    visit_date = request.form.get('visit_date', '').strip()
+    if not purpose or not visit_date:
+        flash('Please enter a visit date and a reason for viewing.', 'danger')
+    elif sample_data.get_user_request(session['user_id'], item_id):
+        flash('You have already requested access to this item.', 'warning')
+    else:
+        sample_data.add_request(item_id, session['user_id'], purpose, visit_date)
+        flash('Your request has been submitted. Staff will review it.', 'success')
     return redirect(url_for('item', item_id=item_id))
 
-@app.route('/assessment/<int:item_id>/comment', methods=['POST'])
-def add_comment(item_id):
-    return redirect(url_for('assessment', item_id=item_id))
-
-@app.route('/assessment/<int:item_id>/decision', methods=['POST'])
-def record_decision(item_id):
-    return redirect(url_for('assessment', item_id=item_id))
 
 @app.route('/assessment/<int:item_id>')
+@require_role(*REVIEWERS)
 def assessment(item_id):
-    return render_template('assessment.html')
+    item = sample_data.get_item(item_id)
+    if item is None:
+        abort(404)
+    return render_template('assessment.html', item=item, protocols=sample_data.PROTOCOLS,
+                           comments=sample_data.get_comments(item_id))
+
+
+@app.route('/assessment/<int:item_id>/comment', methods=['POST'])
+@require_role(*REVIEWERS)
+def add_comment(item_id):
+    if sample_data.get_item(item_id) is None:
+        abort(404)
+    text = request.form.get('comm_text', '').strip()
+    if text:
+        sample_data.add_comment(item_id, sample_data.get_user(session['user_id']), text)
+        flash('Comment posted.', 'success')
+    else:
+        flash('Please write a comment first.', 'danger')
+    return redirect(url_for('assessment', item_id=item_id))
+
+
+@app.route('/assessment/<int:item_id>/decision', methods=['POST'])
+@require_role(*DECIDERS)
+def record_decision(item_id):
+    if sample_data.get_item(item_id) is None:
+        abort(404)
+    level = request.form.get('access_level', '')
+    reason = request.form.get('decision_reason', '').strip()
+    if level not in sample_data.ACCESS_LEVELS or not reason:
+        flash('Please choose an access level and give a reason.', 'danger')
+    else:
+        sample_data.record_decision(item_id, level, reason, request.form.getlist('protocols'))
+        flash('Decision saved. The item is now ' + level + '.', 'success')
+    return redirect(url_for('assessment', item_id=item_id))
+
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    if request.method == 'POST':
+        user = sample_data.check_login(request.form.get('email', ''), request.form.get('password', ''))
+        if user is None:
+            flash('Incorrect email or password.', 'danger')
+            return render_template('login.html'), 401
+        session.clear()
+        session['user_id'] = user['user_id']
+        session['username'] = user['username']
+        session['role_name'] = user['role_name']
+        flash('Welcome back, ' + user['username'] + '.', 'success')
+        return redirect(url_for('index'))
     return render_template('login.html')
+
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        email = request.form.get('email', '').strip()
+        password = request.form.get('password', '')
+        errors = []
+        if not username:
+            errors.append('Please enter your full name.')
+        if '@' not in email or '.' not in email.split('@')[-1]:
+            errors.append('Please enter a valid email address.')
+        if len(password) < 8:
+            errors.append('Your password must be at least 8 characters.')
+        if password != request.form.get('confirm_password', ''):
+            errors.append('The two passwords do not match.')
+        if sample_data.find_user_by_email(email):
+            errors.append('An account with that email already exists.')
+        if errors:
+            for message in errors:
+                flash(message, 'danger')
+            return render_template('register.html'), 400
+        sample_data.create_user(username, email, password)
+        flash('Your account has been created. You can log in now.', 'success')
+        return redirect(url_for('login'))
     return render_template('register.html')
 
+
 @app.route('/requests')
+@require_role(*STAFF)
 def requests():
-    return render_template('requests.html')
+    return render_template('requests.html', requests=sample_data.get_requests())
+
 
 @app.route('/requests/<int:request_id>/decide', methods=['POST'])
+@require_role(*STAFF)
 def decide_request(request_id):
-    return render_template('requests.html')
+    decision = request.form.get('decision', '')
+    if decision not in ('Approved', 'Rejected'):
+        abort(400)
+    staff = sample_data.get_user(session['user_id'])
+    row = sample_data.decide_request(request_id, decision, request.form.get('decision_note', ''), staff['username'])
+    if row is None:
+        flash('That request has already been decided.', 'warning')
+    else:
+        flash('Request ' + decision.lower() + '.', 'success')
+    return redirect(url_for('requests'))
 
-@app.route('/admin/users')
-def admin_users():
-    return render_template('admin_users.html')
-
-@app.route('/admin/users/<int:user_id>/update', methods=['POST'])
-def update_user(user_id):
-    return redirect(url_for('admin_users'))
 
 @app.route('/my-requests')
+@require_role('Public')
 def my_requests():
-    return render_template('my_requests.html')
+    return render_template('my_requests.html',
+                           requests=sample_data.get_requests_for_user(session.get('user_id')))
+
+
+@app.route('/admin/users')
+@require_role('Admin')
+def admin_users():
+    return render_template('admin_users.html', users=sample_data.get_users(), roles=sample_data.ROLES)
+
+
+@app.route('/admin/users/<int:user_id>/update', methods=['POST'])
+@require_role('Admin')
+def update_user(user_id):
+    user = sample_data.get_user(user_id)
+    if user is None:
+        abort(404)
+    role_name = request.form.get('role_name', user['role_name'])
+    is_active = request.form.get('is_active') == '1'
+    if user_id == session['user_id'] and (role_name != 'Admin' or not is_active):
+        flash("You can't remove your own Admin access or deactivate yourself.", 'warning')
+    else:
+        sample_data.update_user(user_id, role_name, is_active)
+        flash('Updated ' + user['username'] + '.', 'success')
+    return redirect(url_for('admin_users'))
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('index'))
+
+
+# TEMPORARY, for previewing each role before real login exists. DELETE before submission.
+PREVIEW_USERS = {'Admin': 1, 'Public': 2, 'Community Reviewer/Elder': 3, 'Library Staff': 4}
+
+
+@app.route('/dev/role/<path:role_name>')
+def dev_role(role_name):
+    if role_name not in PREVIEW_USERS:
+        abort(404)
+    user = sample_data.get_user(PREVIEW_USERS[role_name])
+    session['role_name'] = user['role_name']
+    session['user_id'] = user['user_id']
+    session['username'] = user['username']
+    return redirect(url_for('index'))
+
+
+@app.errorhandler(400)
+def bad_request(error):
+    return render_template('error.html', code=400, heading='Request not accepted',
+                           message='Your form could not be checked. Please go back, refresh the page and try again.'), 400
+
 
 @app.errorhandler(403)
 def forbidden(error):
     return render_template('error.html', code=403, heading='Access denied',
                            message="You don't have permission to view this page. Try logging in with a different account."), 403
 
+
 @app.errorhandler(404)
 def page_not_found(error):
     return render_template('error.html', code=404, heading='Page not found',
                            message="We couldn't find what you were looking for. It may have been moved or removed."), 404
+
 
 @app.errorhandler(500)
 def server_error(error):
     return render_template('error.html', code=500, heading='Something went wrong',
                            message='An error happened on our side. Please try again in a moment.'), 500
 
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=DEBUG)

@@ -10,159 +10,34 @@
     <table class="table table-bordered align-middle">
         <thead class="table-light">
             <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Email</th>
-                <th scope="col" colspan="3">Role and status</th>
+                <th scope="col">User</th>
+                <th scope="col">Role and status</th>
             </tr>
         </thead>
         <tbody>
+            {% for u in users %}
             <tr>
-                <td>James Smith</td>
-                <td>jsmith@gmail.com</td>
-                <td colspan="3">
-                    <form class="row g-2 align-items-center" method="post" action="{{ url_for('update_user', user_id=1) }}">
-                        <div class="col-md-5">
-                            <label for="role-1" class="visually-hidden">Role for James Smith</label>
-                            <select class="form-select form-select-sm" id="role-1" name="role_name"><option selected>Admin</option><option>Public</option><option>Community Reviewer/Elder</option><option>Library Staff</option></select>
+                <td>{{ u.username }}<br><span class="small text-muted text-break">{{ u.email }}</span></td>
+                <td>
+                    <form class="d-flex flex-column flex-lg-row gap-2 align-items-lg-center" method="post" action="{{ url_for('update_user', user_id=u.user_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div>
+                            <label for="role-{{ u.user_id }}" class="visually-hidden">Role for {{ u.username }}</label>
+                            <select class="form-select form-select-sm" id="role-{{ u.user_id }}" name="role_name">
+                                {% for r in roles %}
+                                <option{% if r == u.role_name %} selected{% endif %}>{{ r }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
-                        <div class="col-md-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="active-1" name="is_active" value="1" checked>
-                                <label class="form-check-label small" for="active-1">Active</label>
-                            </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="active-{{ u.user_id }}" name="is_active" value="1"{% if u.isActive %} checked{% endif %}>
+                            <label class="form-check-label small" for="active-{{ u.user_id }}">Active</label>
                         </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-sm btn-dark">Save</button>
-                        </div>
+                        <button type="submit" class="btn btn-sm btn-dark align-self-start">Save</button>
                     </form>
                 </td>
             </tr>
-            <tr>
-                <td>Sarah Black</td>
-                <td>sarah.black@bigpond.com</td>
-                <td colspan="3">
-                    <form class="row g-2 align-items-center" method="post" action="{{ url_for('update_user', user_id=2) }}">
-                        <div class="col-md-5">
-                            <label for="role-2" class="visually-hidden">Role for Sarah Black</label>
-                            <select class="form-select form-select-sm" id="role-2" name="role_name"><option>Admin</option><option selected>Public</option><option>Community Reviewer/Elder</option><option>Library Staff</option></select>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="active-2" name="is_active" value="1" checked>
-                                <label class="form-check-label small" for="active-2">Active</label>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-sm btn-dark">Save</button>
-                        </div>
-                    </form>
-                </td>
-            </tr>
-            <tr>
-                <td>Clay Thompson</td>
-                <td>Cthom@icloud.com</td>
-                <td colspan="3">
-                    <form class="row g-2 align-items-center" method="post" action="{{ url_for('update_user', user_id=3) }}">
-                        <div class="col-md-5">
-                            <label for="role-3" class="visually-hidden">Role for Clay Thompson</label>
-                            <select class="form-select form-select-sm" id="role-3" name="role_name"><option>Admin</option><option>Public</option><option selected>Community Reviewer/Elder</option><option>Library Staff</option></select>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="active-3" name="is_active" value="1" checked>
-                                <label class="form-check-label small" for="active-3">Active</label>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-sm btn-dark">Save</button>
-                        </div>
-                    </form>
-                </td>
-            </tr>
-            <tr>
-                <td>Jerry Roberts</td>
-                <td>Robertj@optus.com.au</td>
-                <td colspan="3">
-                    <form class="row g-2 align-items-center" method="post" action="{{ url_for('update_user', user_id=4) }}">
-                        <div class="col-md-5">
-                            <label for="role-4" class="visually-hidden">Role for Jerry Roberts</label>
-                            <select class="form-select form-select-sm" id="role-4" name="role_name"><option>Admin</option><option>Public</option><option>Community Reviewer/Elder</option><option selected>Library Staff</option></select>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="active-4" name="is_active" value="1" checked>
-                                <label class="form-check-label small" for="active-4">Active</label>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-sm btn-dark">Save</button>
-                        </div>
-                    </form>
-                </td>
-            </tr>
-            <tr>
-                <td>Peta Jackson</td>
-                <td>Jacko@reece.com.au</td>
-                <td colspan="3">
-                    <form class="row g-2 align-items-center" method="post" action="{{ url_for('update_user', user_id=5) }}">
-                        <div class="col-md-5">
-                            <label for="role-5" class="visually-hidden">Role for Peta Jackson</label>
-                            <select class="form-select form-select-sm" id="role-5" name="role_name"><option>Admin</option><option selected>Public</option><option>Community Reviewer/Elder</option><option>Library Staff</option></select>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="active-5" name="is_active" value="1" checked>
-                                <label class="form-check-label small" for="active-5">Active</label>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-sm btn-dark">Save</button>
-                        </div>
-                    </form>
-                </td>
-            </tr>
-            <tr>
-                <td>Carly Simon</td>
-                <td>Carly333@icloud.com</td>
-                <td colspan="3">
-                    <form class="row g-2 align-items-center" method="post" action="{{ url_for('update_user', user_id=6) }}">
-                        <div class="col-md-5">
-                            <label for="role-6" class="visually-hidden">Role for Carly Simon</label>
-                            <select class="form-select form-select-sm" id="role-6" name="role_name"><option>Admin</option><option>Public</option><option>Community Reviewer/Elder</option><option selected>Library Staff</option></select>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="active-6" name="is_active" value="1" checked>
-                                <label class="form-check-label small" for="active-6">Active</label>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-sm btn-dark">Save</button>
-                        </div>
-                    </form>
-                </td>
-            </tr>
-            <tr>
-                <td>Olivia Parker</td>
-                <td>Parkes@telstra.com.au</td>
-                <td colspan="3">
-                    <form class="row g-2 align-items-center" method="post" action="{{ url_for('update_user', user_id=7) }}">
-                        <div class="col-md-5">
-                            <label for="role-7" class="visually-hidden">Role for Olivia Parker</label>
-                            <select class="form-select form-select-sm" id="role-7" name="role_name"><option>Admin</option><option>Public</option><option selected>Community Reviewer/Elder</option><option>Library Staff</option></select>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch" id="active-7" name="is_active" value="1" checked>
-                                <label class="form-check-label small" for="active-7">Active</label>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-sm btn-dark">Save</button>
-                        </div>
-                    </form>
-                </td>
-            </tr>
+            {% endfor %}
         </tbody>
     </table>
 </div>

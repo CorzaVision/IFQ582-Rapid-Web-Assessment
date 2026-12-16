@@ -6,6 +6,7 @@
 <h1 class="h2 mb-2">Access requests</h1>
 <p class="text-muted mb-4">Review requests from public users to view restricted items. Approving a request lets only that person view that item.</p>
 
+{% if requests %}
 <div class="table-responsive">
     <table class="table table-bordered align-middle">
         <thead class="table-light">
@@ -20,32 +21,35 @@
             </tr>
         </thead>
         <tbody>
+            {% for r in requests %}
             <tr>
-                <td>Sarah Black<br><span class="small text-muted">sarah.black@bigpond.com</span></td>
-                <td><a href="{{ url_for('item', item_id=6) }}">Languages of Katherine</a></td>
-                <td>Research for a community language project.</td>
-                <td>2026-12-20</td>
-                <td>2026-12-14</td>
-                <td><span class="badge badge-pending">Pending</span></td>
+                <td>{{ r.username }}<br><span class="small text-muted">{{ r.email }}</span></td>
+                <td><a href="{{ url_for('item', item_id=r.item_id) }}">{{ r.title }}</a></td>
+                <td>{{ r.purpose }}</td>
+                <td>{{ r.visit_date }}</td>
+                <td>{{ r.submitted_at }}</td>
                 <td>
-                    <form method="post" action="{{ url_for('decide_request', request_id=1) }}">
-                        <label for="note-1" class="visually-hidden">Reason for decision</label>
-                        <input type="text" class="form-control form-control-sm mb-2" id="note-1" name="decision_note" placeholder="Reason (optional)">
+                    <span class="badge {% if r.view_status == 'Approved' %}bg-success{% elif r.view_status == 'Rejected' %}bg-danger{% else %}badge-pending{% endif %}">{{ r.view_status }}</span>
+                </td>
+                <td>
+                    {% if r.view_status == 'Pending' %}
+                    <form method="post" action="{{ url_for('decide_request', request_id=r.request_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label for="note-{{ r.request_id }}" class="visually-hidden">Reason for decision</label>
+                        <input type="text" class="form-control form-control-sm mb-2" id="note-{{ r.request_id }}" name="decision_note" placeholder="Reason (optional)">
                         <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-success">Approve</button>
                         <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
                     </form>
+                    {% else %}
+                    <span class="text-muted small">Decided by {{ r.decided_by }}</span>
+                    {% endif %}
                 </td>
             </tr>
-            <tr>
-                <td>Peta Jackson<br><span class="small text-muted">Jacko@reece.com.au</span></td>
-                <td><a href="{{ url_for('item', item_id=11) }}">Dark Emu</a></td>
-                <td>Reading for a university essay.</td>
-                <td>2026-12-18</td>
-                <td>2026-12-12</td>
-                <td><span class="badge bg-success">Approved</span></td>
-                <td class="text-muted small">Decided by Jerry Roberts</td>
-            </tr>
+            {% endfor %}
         </tbody>
     </table>
 </div>
+{% else %}
+<div class="alert alert-info" role="alert">There are no access requests at the moment.</div>
+{% endif %}
 {% endblock %}

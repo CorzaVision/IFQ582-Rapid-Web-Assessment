@@ -19,75 +19,44 @@
 
         <section id="catalogue">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="mb-0">Public items</h2>
+                <h2 class="mb-0">Items</h2>
+                {% if session.get('role_name') in ['Library Staff', 'Admin'] %}
                 <a href="{{ url_for('new_item') }}" class="btn btn-dark">Add item</a>
+                {% endif %}
             </div>
             <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filter by category">
-                <button type="submit" form="searchForm" name="type" value="" class="btn btn-dark">All</button>
-                <button type="submit" form="searchForm" name="type" value="Book" class="btn btn-outline-dark">Book</button>
-                <button type="submit" form="searchForm" name="type" value="Article" class="btn btn-outline-dark">Article</button>
-                <button type="submit" form="searchForm" name="type" value="Artwork" class="btn btn-outline-dark">Artwork</button>
-                <button type="submit" form="searchForm" name="type" value="Photo" class="btn btn-outline-dark">Photo</button>
-                <button type="submit" form="searchForm" name="type" value="Video" class="btn btn-outline-dark">Video</button>
-                <button type="submit" form="searchForm" name="type" value="Audio" class="btn btn-outline-dark">Audio</button>
-                <button type="submit" form="searchForm" name="type" value="Manuscript" class="btn btn-outline-dark">Manuscript</button>
-                <button type="submit" form="searchForm" name="type" value="Language preservation material" class="btn btn-outline-dark">Language preservation</button>
+                <button type="submit" form="searchForm" name="type" value="" class="btn {% if not type_name %}btn-dark{% else %}btn-outline-dark{% endif %}">All</button>
+                <button type="submit" form="searchForm" name="type" value="Book" class="btn {% if type_name == 'Book' %}btn-dark{% else %}btn-outline-dark{% endif %}">Book</button>
+                <button type="submit" form="searchForm" name="type" value="Article" class="btn {% if type_name == 'Article' %}btn-dark{% else %}btn-outline-dark{% endif %}">Article</button>
+                <button type="submit" form="searchForm" name="type" value="Artwork" class="btn {% if type_name == 'Artwork' %}btn-dark{% else %}btn-outline-dark{% endif %}">Artwork</button>
+                <button type="submit" form="searchForm" name="type" value="Photo" class="btn {% if type_name == 'Photo' %}btn-dark{% else %}btn-outline-dark{% endif %}">Photo</button>
+                <button type="submit" form="searchForm" name="type" value="Video" class="btn {% if type_name == 'Video' %}btn-dark{% else %}btn-outline-dark{% endif %}">Video</button>
+                <button type="submit" form="searchForm" name="type" value="Audio" class="btn {% if type_name == 'Audio' %}btn-dark{% else %}btn-outline-dark{% endif %}">Audio</button>
+                <button type="submit" form="searchForm" name="type" value="Manuscript" class="btn {% if type_name == 'Manuscript' %}btn-dark{% else %}btn-outline-dark{% endif %}">Manuscript</button>
+                <button type="submit" form="searchForm" name="type" value="Language preservation material" class="btn {% if type_name == 'Language preservation material' %}btn-dark{% else %}btn-outline-dark{% endif %}">Language preservation</button>
             </div>
+            {% if items %}
             <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
-
+                {% for item in items %}
                 <div class="col">
                     <div class="card h-100">
-                        <div class="img-placeholder card-img-top" role="img" aria-label="Photograph of a river bend lined with gum trees">Image placeholder</div>
-                        <div class="card-body">
-                            <span class="badge badge-public mb-2">Public</span>
-                            <h3 class="card-title h5">Riverbend Oral Stories</h3>
-                            <p class="card-text">Transcribed stories from the river area </p>
-                            <p class="card-type text-muted small">Book</p>
-                            <a href="{{ url_for('item', item_id=1) }}" class="btn btn-dark">View item</a>
+                        <div class="img-placeholder card-img-top" role="img" aria-label="Image placeholder for {{ item.title }}">Image placeholder</div>
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge {% if item.access_level == 'Public' %}badge-public{% elif item.access_level == 'Restricted' %}badge-restricted{% else %}bg-dark{% endif %} mb-2 align-self-start">{{ item.access_level }}</span>
+                            <h3 class="card-title h5">{{ item.title }}</h3>
+                            <p class="card-text">{{ item.item_description }}</p>
+                            <p class="card-type text-muted small">{{ item.type_name }}</p>
+                            <a href="{{ url_for('item', item_id=item.item_id) }}" class="btn btn-dark mt-auto align-self-start">View item</a>
                         </div>
                     </div>
                 </div>
-
-                <div class="col">
-                    <div class="card h-100">
-                        <div class="img-placeholder card-img-top" role="img" aria-label="Photographs of people gathered for a seasonal harvest">Image placeholder</div>
-                        <div class="card-body">
-                            <span class="badge badge-public mb-2">Public</span>
-                            <h3 class="card-title h5">Harvest Season Photographs</h3>
-                            <p class="card-text">Photos of a seasonal gathering </p>
-                            <p class="card-type text-muted small">Photo</p>
-                            <a href="{{ url_for('item', item_id=1) }}" class="btn btn-dark">View item</a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col">
-                    <div class="card h-100">
-                        <div class="img-placeholder card-img-top" role="img" aria-label="Hand-drawn survey notes of a land site">Image placeholder</div>
-                        <div class="card-body">
-                            <span class="badge badge-public mb-2">Public</span>
-                            <h3 class="card-title h5">Land Site Survey</h3>
-                            <p class="card-text">Survey notes from land site</p>
-                            <p class="card-type text-muted small">Document</p>
-                            <a href="{{ url_for('item', item_id=1) }}" class="btn btn-dark">View item</a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col">
-                    <div class="card h-100">
-                        <div class="img-placeholder card-img-top" role="img" aria-label="Handwritten word list on lined paper">Image placeholder</div>
-                        <div class="card-body">
-                            <span class="badge badge-public mb-2">Public</span>
-                            <h3 class="card-title h5">Language Index</h3>
-                            <p class="card-text">Index of word lists</p>
-                            <p class="card-type text-muted small">Document</p>
-                            <a href="{{ url_for('item', item_id=1) }}" class="btn btn-dark">View item</a>
-                        </div>
-                    </div>
-                </div>
-
+                {% endfor %}
             </div>
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                No items match your search. Try a different word or <a href="{{ url_for('index') }}" class="alert-link">clear the filters</a>.
+            </div>
+            {% endif %}
         </section>
 
 {% endblock %}

@@ -1,46 +1,77 @@
 {% extends "base.html" %}
 
+{% block title %}{{ item.title }} - Silverpine Library{% endblock %}
+
 {% block content %}
+{% set role = session.get('role_name') %}
 
         <div class="row g-4">
             <div class="col-md-5">
-                <div class="img-placeholder" role="img" aria-label="Black and white album photographs of a community gathering">Image placeholder</div>
+                <div class="img-placeholder" role="img" aria-label="Image placeholder for {{ item.title }}">Image placeholder</div>
             </div>
 
             <div class="col-md-7">
-                <span class="badge badge-restricted mb-2">Restricted</span>
-                <h1 class="h2">Family Gathering Album</h1>
-                <p>Photos from a community event</p>
-                <a href="{{ url_for('edit_item', item_id=1) }}" class="btn btn-sm btn-outline-dark mb-3">Edit item</a>
+                <span class="badge {% if item.access_level == 'Public' %}badge-public{% elif item.access_level == 'Restricted' %}badge-restricted{% else %}bg-dark{% endif %} mb-2">{{ item.access_level }}</span>
+                <h1 class="h2">{{ item.title }}</h1>
+                <p>{{ item.item_description }}</p>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    {% if role in ['Library Staff', 'Admin'] %}
+                    <a href="{{ url_for('edit_item', item_id=item.item_id) }}" class="btn btn-sm btn-outline-dark">Edit item</a>
+                    {% endif %}
+                    {% if role in ['Library Staff', 'Community Reviewer/Elder', 'Admin'] %}
+                    <a href="{{ url_for('assessment', item_id=item.item_id) }}" class="btn btn-sm btn-outline-dark">Assess item</a>
+                    {% endif %}
+                </div>
 
                 <dl class="row">
+                    <dt class="col-sm-4">Author</dt>
+                    <dd class="col-sm-8">{{ item.author }}</dd>
+                    <dt class="col-sm-4">Published</dt>
+                    <dd class="col-sm-8">{{ item.publish_date }}</dd>
                     <dt class="col-sm-4">Item type</dt>
-                    <dd class="col-sm-8">Photo</dd>
-                    <dt class="col-sm-4">Language</dt>
-                    <dd class="col-sm-8">English</dd>
-                    <dt class="col-sm-4">Originating communities</dt>
-                    <dd class="col-sm-8">Lakewood Community, Riverbend Community</dd>
+                    <dd class="col-sm-8">{{ item.type_name }}</dd>
+                    <dt class="col-sm-4">Community</dt>
+                    <dd class="col-sm-8">{{ item.com_name }}</dd>
+                    <dt class="col-sm-4">Language group</dt>
+                    <dd class="col-sm-8">{{ item.language_group }}</dd>
+                    <dt class="col-sm-4">Review status</dt>
+                    <dd class="col-sm-8">{{ item.review_status }}</dd>
                 </dl>
 
                 <div class="alert alert-warning">
-                    <strong>Cultural notes:</strong> This item is restricted. Request a visit to view it at the library.
+                    <strong>Cultural notes:</strong> {{ item.sensitivity_note }}
                 </div>
             </div>
         </div>
 
         <section class="mt-5">
             <h2 class="h4">Cultural protocols</h2>
+            {% if item.protocols %}
             <ul class="list-group">
-                <li class="list-group-item">Images of deceased persons</li>
-                <li class="list-group-item">Community consultation</li>
-                <li class="list-group-item">Family permission</li>
+                {% for protocol in item.protocols %}
+                <li class="list-group-item">{{ protocol }}</li>
+                {% endfor %}
             </ul>
+            {% else %}
+            <p class="text-muted">No cultural protocols are recorded for this item.</p>
+            {% endif %}
         </section>
+
+        {% if item.access_level == 'Restricted' and role == 'Public' %}
         <section class="mt-5">
             <h2 class="h4">Request to view at the library</h2>
             <p class="text-muted">Restricted items can be viewed in person. Staff will check your request before approving it.</p>
 
-            <form class="row g-3" method="post" action="{{ url_for('request_access', item_id=1) }}">
+            {% if my_request %}
+            <div class="alert {% if my_request.view_status == 'Approved' %}alert-success{% elif my_request.view_status == 'Rejected' %}alert-danger{% else %}alert-info{% endif %}" role="alert">
+                Your request for {{ my_request.visit_date }} is <strong>{{ my_request.view_status }}</strong>.
+                {% if my_request.view_status == 'Approved' %}You can view this item at the library on that date.{% endif %}
+                {% if my_request.decision_note %}<br>Staff note: {{ my_request.decision_note }}{% endif %}
+            </div>
+            {% else %}
+            <form class="row g-3" method="post" action="{{ url_for('request_access', item_id=item.item_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-4">
                     <label for="visitDate" class="form-label">Visit date</label>
                     <input type="date" class="form-control" id="visitDate" name="visit_date" required>
@@ -53,7 +84,8 @@
                     <button type="submit" class="btn btn-dark">Request to view</button>
                 </div>
             </form>
-
+            {% endif %}
         </section>
+        {% endif %}
 
 {% endblock %}
