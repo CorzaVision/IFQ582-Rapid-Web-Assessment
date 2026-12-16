@@ -1,18 +1,22 @@
-/* Silverpine Library - shared styles for all three pages */
+/* FRONT END: Silverpine Library - shared styles for every page (Bootstrap 5.3.3 is loaded first from a CDN in base.html) */
+/* page background and body font */
 body {
     background: #f7f5f0;
     font-family: Georgia, serif;
 }
 
+/* green banner on the home page */
 .hero {
     background: #2f4a3a;
     color: #fff;
     padding: 4rem 0;
 }
+/* access badges: Public = green, Restricted = orange, Pending = grey */
 .badge-public {
     background: #2f4a3a;
 }
 
+/* grey box standing in for an item image until image files are added */
 .img-placeholder {
     height: 200px;
     background: #e6e6e6;

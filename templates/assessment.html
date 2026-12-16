@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{# FRONT END: item assessment. Route: /assessment/<id> (main.py assessment).
+  Gets: item, protocols (all ten), comments.  The protocol tick boxes belong to the decision form through form="decisionForm".
+  The final decision form shows only when can('decide') is true. #}
+
+{% block title %}Assess {{ item.title }} - Silverpine Library{% endblock %}
+
+{% block content %}
+
+        <div class="alert alert-secondary">
+            <strong>Restricted page.</strong> Visible only to Elders and library staff taking part in this review. Administrators can manage who has access.
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <h1 class="h3">{{ item.title }}</h1>
+                <span class="badge badge-pending mb-3">{{ item.review_status }}</span>
+                <p>{{ item.item_description }}</p>
+                <dl class="row">
+                    <dt class="col-sm-4">Item type</dt>
+                    <dd class="col-sm-8">{{ item.type_name }}</dd>
+                    <dt class="col-sm-4">Language group</dt>
+                    <dd class="col-sm-8">{{ item.language_group }}</dd>
+                    <dt class="col-sm-4">Community</dt>
+                    <dd class="col-sm-8">{{ item.com_name }}</dd>
+                    <dt class="col-sm-4">Access level</dt>
+                    <dd class="col-sm-8">{{ item.access_level }}</dd>
+                </dl>
+                <a href="{{ url_for('item', item_id=item.item_id) }}" class="btn btn-sm btn-outline-dark">View item page</a>
+            </div>
+
+            <div class="col-lg-6">
+                <h2 class="h5">Cultural protocols</h2>
+                <p class="text-muted small">Tick every protocol that applies to this item.</p>
+                {% for protocol_id, protocol_name in protocols %}
+                <div class="form-check"><input class="form-check-input" type="checkbox" form="decisionForm" name="protocols" value="{{ protocol_id }}" id="p{{ protocol_id }}"{% if protocol_name in item.protocols %} checked{% endif %}><label class="form-check-label" for="p{{ protocol_id }}">{{ protocol_name }}</label></div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <section class="mt-5">
+            <h2 class="h4">Discussion</h2>
+
+            {% for comment in comments %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <p class="mb-1"><strong>{{ comment.username }}</strong> <span class="badge bg-secondary">{{ comment.role_name }}</span> <span class="text-muted small">{{ comment.posted_at }}</span></p>
+                    <p class="mb-0">{{ comment.comm_text }}</p>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-muted">No comments yet. Start the discussion below.</p>
+            {% endfor %}
+
+            <form method="post" action="{{ url_for('add_comment', item_id=item.item_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="newComment" class="form-label">Add a comment</label>
+                <textarea class="form-control mb-2" id="newComment" name="comm_text" rows="3" required></textarea>
+                <button type="submit" class="btn btn-outline-dark">Post comment</button>
+            </form>
+        </section>
+
+        {% if can('decide') %}
+        <section class="mt-5">
+            <h2 class="h4">Final decision</h2>
+            <form class="row g-3" id="decisionForm" method="post" action="{{ url_for('record_decision', item_id=item.item_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="col-md-4">
+                    <label for="accessLevel" class="form-label">Access level</label>
+                    <select class="form-select" id="accessLevel" name="access_level" required>
+                        <option value="">Choose...</option>
+                        {% for level in ['Public', 'Restricted', 'Private'] %}
+                        <option{% if level == item.access_level %} selected{% endif %}>{{ level }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label for="decisionReason" class="form-label">Reason for decision</label>
+                    <textarea class="form-control" id="decisionReason" name="decision_reason" rows="3" required></textarea>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-dark">Save decision</button>
+                </div>
+            </form>
+        </section>
+        {% else %}
+        <p class="text-muted mt-5">Only Elders can record the final access decision.</p>
+        {% endif %}
+{% endblock %}

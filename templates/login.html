@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{# FRONT END: log in form. Route: /login. Fields: email, password. Errors arrive as flash messages (shown by base.html). #}
+
+{% block title %}Log in - Silverpine Library{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <h1 class="h3 mb-4">Log in</h1>
+        <form method="post" action="{{ url_for('login') }}" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label for="email" class="form-label">Email address</label>
+                <input type="email" class="form-control" id="email" name="email" required autofocus>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" name="password" required>
+            </div>
+            <button type="submit" class="btn btn-dark w-100">Log in</button>
+        </form>
+        <p class="mt-3 text-center small">No account yet? <a href="{{ url_for('register') }}">Register</a></p>
+    </div>
+</div>
+{% endblock %}

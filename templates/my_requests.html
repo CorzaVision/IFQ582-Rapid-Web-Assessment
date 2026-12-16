@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{# FRONT END: a Public user's own requests with their status. Route: /my-requests. Gets: requests. #}
+
+{% block title %}My requests - Silverpine Library{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-2">My access requests</h1>
+<p class="text-muted mb-4">Track the requests you have made to view restricted items. Once a request is approved, you can view that item.</p>
+
+{% if requests %}
+<div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Visit date</th>
+                <th scope="col">Submitted</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in requests %}
+            <tr>
+                <td><a href="{{ url_for('item', item_id=r.item_id) }}">{{ r.title }}</a></td>
+                <td>{{ r.purpose }}</td>
+                <td>{{ r.visit_date }}</td>
+                <td>{{ r.submitted_at }}</td>
+                <td><span class="badge {% if r.view_status == 'Approved' %}bg-success{% elif r.view_status == 'Rejected' %}bg-danger{% else %}badge-pending{% endif %}">{{ r.view_status }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info" role="alert">You haven't made any requests yet.</div>
+{% endif %}
+
+<p class="text-muted small">Want to request an item? Browse the <a href="{{ url_for('index') }}">collection</a> and open a restricted item.</p>
+{% endblock %}
