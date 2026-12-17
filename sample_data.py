@@ -1,6 +1,6 @@
-# TEMPORARY sample data so the pages work before the database is connected.
-# The back end replaces get_items() and get_item() with real MySQL queries,
-# then this whole file is deleted. Field names match the columns in SilverpineLib_v01.sql.
+# TEMPORARY practice data so the pages work without the database
+# models.py does the same jobs with the real database, this file gets deleted before we hand in
+# field names match the columns in the SQL file
 
 NOTE_DECEASED = ("Aboriginal and Torres Strait Islander users are advised that this item may contain "
                  "images, names, voices or references to people who have passed away.")
@@ -10,7 +10,7 @@ NOTE_GENERAL = ("Item contains Aboriginal and/or Torres Strait Islander cultural
                 "this content with respect for the cultural values and protocols of the represented communities.")
 
 
-# DATABASE: one row of the items table. 'protocols' comes from item_protocol joined to cultural_protocol.
+# builds one practice item, like one row of the items table
 def _item(item_id, title, author, publish_date, description, note, type_name, com_name,
           language_group, access_level, review_status, protocols=()):
     return {
@@ -21,7 +21,7 @@ def _item(item_id, title, author, publish_date, description, note, type_name, co
     }
 
 
-# DATABASE: stand-in for the items table (16 rows, access_level and review_status filled in because the SQL has them blank).
+# the 16 practice items, access levels are filled in here because the SQL file has them blank
 ITEMS = [
     _item(1, 'Indigenous Lands', 'Bevan White', '2026-04-12', 'Publication detailing historical indigenous lands across the Australian continent.', NOTE_GENERAL, 'Book', 'Wurundjeri', 'Woiwurrung', 'Public', 'Reviewed'),
     _item(2, 'Artists of Arnhem Land', 'Kim White', '2022-10-23', 'Article profiling emerging artists from Arnhem Land.', NOTE_DECEASED, 'Article', 'Noongar', 'Noongar (Nyungar)', 'Public', 'Reviewed'),
@@ -42,10 +42,9 @@ ITEMS = [
 ]
 
 
-# BACK END rule: which access levels each role may see. Guest = Public only; Public user = Public + Restricted;
-# Staff, Elder and Admin = everything. With MySQL this becomes a WHERE access_level IN (...) clause.
+# says which items each type of user can see
+# not logged in: Public only, Public user: Public and Restricted, Staff, Elder, Admin: everything
 def visible_levels(role):
-    """Which access levels a role may see (the team's permission table)."""
     if role in ('Library Staff', 'Community Reviewer/Elder', 'Admin'):
         return ('Public', 'Restricted', 'Private')
     if role == 'Public':
@@ -53,7 +52,7 @@ def visible_levels(role):
     return ('Public',)
 
 
-# DATABASE: SELECT from items WHERE access_level allowed, AND type = ?, AND title/author/description LIKE ?
+# gets the items this user may see, using the search box and type buttons
 def get_items(role, search='', type_name=''):
     search = search.strip().lower()
     result = []
@@ -68,7 +67,7 @@ def get_items(role, search='', type_name=''):
     return result
 
 
-# DATABASE: SELECT * FROM items WHERE item_id = ?
+# gets one item by its number
 def get_item(item_id):
     for item in ITEMS:
         if item['item_id'] == item_id:
@@ -76,12 +75,12 @@ def get_item(item_id):
     return None
 
 
-# ---- users, protocols, access requests and comments (all TEMPORARY sample rows) ----
+# practice users, protocols, requests and comments
 
-# DATABASE: user_roles table
+# the four roles
 ROLES = ['Admin', 'Public', 'Community Reviewer/Elder', 'Library Staff']
 
-# DATABASE: users table (the real table has password_hash; here every user gets the demo hash below).
+# the practice users, they all share the demo password further down
 USERS = [
     {'user_id': 1, 'username': 'James Smith', 'email': 'jsmith@gmail.com', 'role_name': 'Admin', 'isActive': True},
     {'user_id': 2, 'username': 'Sarah Black', 'email': 'sarah.black@bigpond.com', 'role_name': 'Public', 'isActive': True},
@@ -92,14 +91,14 @@ USERS = [
     {'user_id': 7, 'username': 'Olivia Parker', 'email': 'Parkes@telstra.com.au', 'role_name': 'Community Reviewer/Elder', 'isActive': True},
 ]
 
-# DATABASE: cultural_protocol table (empty in Kelleigh's SQL; the ten protocols come from our Assignment 1 design).
+# the ten cultural protocols
 PROTOCOLS = [
     (1, 'Images of deceased persons'), (2, 'Restricted gender knowledge'), (3, 'Elder approval required'),
     (4, 'Community consultation'), (5, 'Names withheld'), (6, 'Sensitive location details'),
     (7, 'Seasonal restriction'), (8, 'No reproduction'), (9, 'Family permission'), (10, 'Educational use only'),
 ]
 
-# DATABASE: view_request table (the extra fields decided_by and decision_note are not columns yet).
+# practice requests to view items
 VIEW_REQUESTS = [
     {'request_id': 1, 'item_id': 6, 'user_id': 2, 'purpose': 'Research for a community language project.',
      'visit_date': '2026-12-20', 'view_status': 'Pending', 'submitted_at': '2026-12-14'},
@@ -111,7 +110,7 @@ VIEW_REQUESTS = [
      'visit_date': '2026-12-22', 'view_status': 'Pending', 'submitted_at': '2026-12-15'},
 ]
 
-# DATABASE: comments table (keyed by item here; the real table links through assessment_id).
+# practice comments, listed by item
 COMMENTS = {
     6: [{'username': 'Clay Thompson', 'role_name': 'Elder', 'posted_at': '2026-12-10 16:00', 'comm_text': 'Awaiting community consultation.'},
         {'username': 'Jerry Roberts', 'role_name': 'Staff', 'posted_at': '2026-12-11 10:05', 'comm_text': 'Consultation request sent to community.'}],
@@ -128,7 +127,7 @@ def get_users():
 
 
 def get_requests():
-    """All access requests, with the requester and item filled in."""
+    """all access requests, with the requester and item filled in"""
     return [_fill(r) for r in VIEW_REQUESTS]
 
 
@@ -136,7 +135,7 @@ def get_requests_for_user(user_id):
     return [_fill(r) for r in VIEW_REQUESTS if r['user_id'] == user_id]
 
 
-# Adds requester name, email and item title to a request row. With MySQL this is a JOIN.
+# adds the requester's name and email and the item's title to a request
 def _fill(request_row):
     row = dict(request_row)
     user = get_user(row['user_id'])
@@ -151,9 +150,8 @@ def get_comments(item_id):
     return COMMENTS.get(item_id, [])
 
 
-# ---- DEMO LOGIN (TEMPORARY) ----
-# Every sample user shares one demo password so the site can be shown before the database is connected.
-# The real database stores a different hash per user. Delete this section when login uses MySQL.
+# practice login, every practice user shares one password so we can demo without the database
+# the real database gives each user their own scrambled password, delete this section before we hand in
 from werkzeug.security import generate_password_hash, check_password_hash
 
 DEMO_PASSWORD = 'password'  # demo logins: any email in USERS above, with this password
@@ -168,18 +166,18 @@ def find_user_by_email(email):
     return next((u for u in USERS if u['email'].lower() == email), None)
 
 
-# BACK END: returns the user only if the email exists, the account is active and the password hash matches.
+# gives back the user only if the email exists, the account is active and the password is right
 def check_login(email, password):
-    """Return the user if the email and password are right and the account is active, else None."""
+    """return the user if the email and password are right and the account is active, else None"""
     user = find_user_by_email(email)
     if user and user['isActive'] and check_password_hash(user['password_hash'], password):
         return user
     return None
 
 
-# DATABASE: INSERT into users. Passwords are always stored hashed, never as plain text.
+# creates a new user, the password is stored scrambled, never as plain text
 def create_user(username, email, password):
-    """Demo only: kept in memory, lost when the server restarts. New users are always Public."""
+    """demo only: kept in memory, lost when the server restarts, new users are always Public"""
     user = {'user_id': max(u['user_id'] for u in USERS) + 1, 'username': username.strip(),
             'email': email.strip(), 'role_name': 'Public', 'isActive': True,
             'password_hash': generate_password_hash(password)}
@@ -187,7 +185,7 @@ def create_user(username, email, password):
     return user
 
 
-# ---- DEMO WRITES (TEMPORARY): kept in memory only, lost when the server restarts ----
+# practice saving, changes are only kept in memory and are lost when the site restarts
 from datetime import date
 
 ITEM_TYPES = ['Book', 'Article', 'Artwork', 'Photo', 'Video', 'Audio', 'Manuscript', 'Language preservation material']
@@ -201,7 +199,7 @@ def protocol_names(ids):
     return [name for pid, name in PROTOCOLS if pid in wanted]
 
 
-# DATABASE: INSERT or UPDATE items, then rewrite this item's rows in item_protocol.
+# saves an item: adds a new one, or updates an existing one, then saves its protocols
 def save_item(data, protocol_ids, item_id=None):
     fields = ['title', 'author', 'publish_date', 'item_description', 'sensitivity_note', 'type_name',
               'com_name', 'language_group', 'access_level', 'review_status', 'image_file']
@@ -234,8 +232,9 @@ def add_request(item_id, user_id, purpose, visit_date):
     return row
 
 
-# DATABASE: UPDATE view_request. The Pending check stops a request being decided twice.
-def decide_request(request_id, status, note, decided_by):
+# approves or rejects a request, it only works while the request is still Pending
+def decide_request(request_id, status, note, decided_by_user_id):
+    decided_by = get_user(decided_by_user_id)['username']
     for row in VIEW_REQUESTS:
         if row['request_id'] == request_id and row['view_status'] == 'Pending':
             row.update(view_status=status, decided_by=decided_by, decision_note=note.strip())
@@ -266,3 +265,20 @@ def update_user(user_id, role_name, is_active):
         user['role_name'] = role_name
         user['isActive'] = is_active
     return user
+
+
+# same lists as models.py so main.py can use either one
+def get_roles():
+    return ROLES
+
+
+def get_item_types():
+    return ITEM_TYPES
+
+
+def get_communities():
+    return COMMUNITIES
+
+
+def get_protocols():
+    return PROTOCOLS

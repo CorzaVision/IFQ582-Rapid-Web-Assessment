@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
 
+os.environ['DATA_SOURCE'] = 'demo'  # these tests run on the in-memory sample data, not MySQL
 import sample_data
 import main
 

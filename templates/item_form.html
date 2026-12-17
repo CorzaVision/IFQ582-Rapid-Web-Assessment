@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{# FRONT END: add and edit item form. Routes: /item/new and /item/<id>/edit.
-  Gets: editing (True or False), item (pre-fill values), and the dropdown lists. Field names match the items table columns. #}
+{# the form for adding a new item or editing an existing one #}
 
 {% block title %}{% if editing %}Edit item{% else %}Add item{% endif %} - Silverpine Library{% endblock %}
 

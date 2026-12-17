@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{# FRONT END: item details. Route: /item/<id> (main.py item).
-  Gets: item, my_request (this user's request for it, if any).
-  Edit and Assess buttons show by permission; the request form shows only to Public users on Restricted items. #}
+{# item details page
+  Edit and Assess buttons only show to staff
+  a Public user sees the request form on Restricted items, or the status of their request #}
 
 {% block title %}{{ item.title }} - Silverpine Library{% endblock %}
 
