@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{# the form for adding a new item or editing an existing one #}
+
+{% block title %}{% if editing %}Edit item{% else %}Add item{% endif %} - Silverpine Library{% endblock %}
+
+{% block content %}
+{% set f = item or {} %}
+<h1 class="h2 mb-4">{% if editing %}Edit item{% else %}Add a new item{% endif %}</h1>
+
+<form method="post" action="{% if editing %}{{ url_for('edit_item', item_id=item.item_id) }}{% else %}{{ url_for('new_item') }}{% endif %}" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label for="title" class="form-label">Title</label>
+            <input type="text" class="form-control" id="title" name="title" maxlength="150" value="{{ f.get('title', '') }}" required>
+        </div>
+        <div class="col-md-4">
+            <label for="publish_date" class="form-label">Publish date</label>
+            <input type="date" class="form-control" id="publish_date" name="publish_date" value="{{ f.get('publish_date', '') }}">
+        </div>
+        <div class="col-md-6">
+            <label for="author" class="form-label">Author</label>
+            <input type="text" class="form-control" id="author" name="author" maxlength="150" value="{{ f.get('author', '') }}" required>
+        </div>
+        <div class="col-md-6">
+            <label for="type_name" class="form-label">Item type</label>
+            <select class="form-select" id="type_name" name="type_name" required>
+                <option value="">Choose a type</option>
+                {% for t in item_types %}
+                <option{% if f.get('type_name') == t %} selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12">
+            <label for="item_description" class="form-label">Description</label>
+            <textarea class="form-control" id="item_description" name="item_description" rows="3">{{ f.get('item_description', '') }}</textarea>
+        </div>
+        <div class="col-md-6">
+            <label for="com_name" class="form-label">Community</label>
+            <select class="form-select" id="com_name" name="com_name" required>
+                <option value="">Choose a community</option>
+                {% for c in communities %}
+                <option{% if f.get('com_name') == c %} selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label for="language_group" class="form-label">Language group</label>
+            <input type="text" class="form-control" id="language_group" name="language_group" maxlength="100" value="{{ f.get('language_group', '') }}">
+        </div>
+        <div class="col-12">
+            <label for="sensitivity_note" class="form-label">Cultural sensitivity note</label>
+            <textarea class="form-control" id="sensitivity_note" name="sensitivity_note" rows="3">{{ f.get('sensitivity_note', '') }}</textarea>
+        </div>
+        <div class="col-md-6">
+            <label for="access_level" class="form-label">Access level</label>
+            <select class="form-select" id="access_level" name="access_level" required>
+                {% for level in access_levels %}
+                <option{% if f.get('access_level') == level %} selected{% endif %}>{{ level }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label for="review_status" class="form-label">Review status</label>
+            <select class="form-select" id="review_status" name="review_status" required>
+                {% for status in review_statuses %}
+                <option{% if f.get('review_status') == status %} selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12">
+            <label for="image_file" class="form-label">Image file name</label>
+            <input type="text" class="form-control" id="image_file" name="image_file" maxlength="200" placeholder="photo.jpg" value="{{ f.get('image_file', '') }}">
+        </div>
+        <div class="col-12">
+            <fieldset>
+                <legend class="form-label fs-6">Cultural protocols that apply</legend>
+                <div class="row row-cols-1 row-cols-md-2">
+                    {% for protocol_id, protocol_name in protocols %}
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="protocols" value="{{ protocol_id }}" id="p{{ protocol_id }}"{% if protocol_name in f.get('protocols', []) %} checked{% endif %}><label class="form-check-label" for="p{{ protocol_id }}">{{ protocol_name }}</label></div></div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-dark">{% if editing %}Save changes{% else %}Add item{% endif %}</button>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+{% if editing %}
+<hr class="my-4">
+<form method="post" action="{{ url_for('delete_item', item_id=item.item_id) }}" onsubmit="return confirm('Delete this item? This cannot be undone.');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-outline-danger">Delete item</button>
+</form>
+{% endif %}
+{% endblock %}

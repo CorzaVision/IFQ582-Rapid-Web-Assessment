@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{# home page, shows the items as cards
+  the search box is in the top menu, the type buttons here filter the items
+  shows a message when nothing matches #}
+
+{% block hero %}
+    <header class="hero text-center">
+        <div class="container">
+            <h1>Indigenous Knowledges Collection</h1>
+            <p class="lead">Digitised stories, photographs and records, shared with the guidance of community Elders.</p>
+            <a href="#catalogue" class="btn btn-light btn-lg">Browse the collection</a>
+        </div>
+    </header>
+{% endblock %}
+
+{% block content %}
+
+        <section class="mb-5">
+            <h2>About this collection</h2>
+            <p>Items are made public only after community Elders have reviewed them. Some items stay restricted or private to respect cultural protocols.</p>
+        </section>
+
+        <section id="catalogue">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">Items</h2>
+                {% if can('edit_items') %}
+                <a href="{{ url_for('new_item') }}" class="btn btn-dark">Add item</a>
+                {% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filter by category">
+                <button type="submit" form="searchForm" name="type" value="" class="btn {% if not type_name %}btn-dark{% else %}btn-outline-dark{% endif %}">All</button>
+                <button type="submit" form="searchForm" name="type" value="Book" class="btn {% if type_name == 'Book' %}btn-dark{% else %}btn-outline-dark{% endif %}">Book</button>
+                <button type="submit" form="searchForm" name="type" value="Article" class="btn {% if type_name == 'Article' %}btn-dark{% else %}btn-outline-dark{% endif %}">Article</button>
+                <button type="submit" form="searchForm" name="type" value="Artwork" class="btn {% if type_name == 'Artwork' %}btn-dark{% else %}btn-outline-dark{% endif %}">Artwork</button>
+                <button type="submit" form="searchForm" name="type" value="Photo" class="btn {% if type_name == 'Photo' %}btn-dark{% else %}btn-outline-dark{% endif %}">Photo</button>
+                <button type="submit" form="searchForm" name="type" value="Video" class="btn {% if type_name == 'Video' %}btn-dark{% else %}btn-outline-dark{% endif %}">Video</button>
+                <button type="submit" form="searchForm" name="type" value="Audio" class="btn {% if type_name == 'Audio' %}btn-dark{% else %}btn-outline-dark{% endif %}">Audio</button>
+                <button type="submit" form="searchForm" name="type" value="Manuscript" class="btn {% if type_name == 'Manuscript' %}btn-dark{% else %}btn-outline-dark{% endif %}">Manuscript</button>
+                <button type="submit" form="searchForm" name="type" value="Language preservation material" class="btn {% if type_name == 'Language preservation material' %}btn-dark{% else %}btn-outline-dark{% endif %}">Language preservation</button>
+            </div>
+            {% if items %}
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+                {% for item in items %}
+                <div class="col">
+                    <div class="card h-100">
+                        <div class="img-placeholder card-img-top" role="img" aria-label="Image placeholder for {{ item.title }}">Image placeholder</div>
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge {% if item.access_level == 'Public' %}badge-public{% elif item.access_level == 'Restricted' %}badge-restricted{% else %}bg-dark{% endif %} mb-2 align-self-start">{{ item.access_level }}</span>
+                            <h3 class="card-title h5">{{ item.title }}</h3>
+                            <p class="card-text">{{ item.item_description }}</p>
+                            <p class="card-type text-muted small">{{ item.type_name }}</p>
+                            <a href="{{ url_for('item', item_id=item.item_id) }}" class="btn btn-dark mt-auto align-self-start">View item</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                No items match your search. Try a different word or <a href="{{ url_for('index') }}" class="alert-link">clear the filters</a>.
+            </div>
+            {% endif %}
+        </section>
+
+{% endblock %}
