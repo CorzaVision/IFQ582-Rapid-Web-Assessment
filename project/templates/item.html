@@ -10,7 +10,11 @@
 
         <div class="row g-4">
             <div class="col-md-5">
+                {% if item.image_file %}
+                <img src="{{ url_for('static', filename='img/' + item.image_file) }}" class="img-fluid rounded" alt="Image of {{ item.title }}">
+                {% else %}
                 <div class="img-placeholder" role="img" aria-label="Image placeholder for {{ item.title }}">Image placeholder</div>
+                {% endif %}
             </div>
 
             <div class="col-md-7">

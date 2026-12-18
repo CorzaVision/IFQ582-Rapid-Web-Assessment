@@ -456,3 +456,9 @@ INSERT INTO view_request (request_id,item_id,user_id,purpose,visit_date,view_sta
  (3,11,2,'Reading Dark Emu for a university essay.','2026-12-10','Approved','2026-12-05 10:00:00',3,'2026-12-06 09:30:00','Approved for reading at the library.'),
  (4,13,5,'Personal interest.','2026-12-12','Rejected','2026-12-06 14:15:00',7,'2026-12-07 11:00:00','These recordings are for community members only.'),
  (5,11,5,'Reading for a school project.','2026-12-14','Approved','2026-12-07 08:45:00',1,'2026-12-08 10:20:00','Approved for supervised viewing.');
+-- the pictures in project/static/img are named "image 1.jpg" to "image 10.jpg" (10 pictures for 16 items).
+-- the 9 public items get pictures first so guests see them all, image 10 goes to item 5, the rest show the grey placeholder
+UPDATE items SET image_file = CASE item_id
+  WHEN 1 THEN 'image 1.jpg' WHEN 3 THEN 'image 2.jpg' WHEN 6 THEN 'image 3.jpg' WHEN 7 THEN 'image 4.jpg'
+  WHEN 8 THEN 'image 5.jpg' WHEN 10 THEN 'image 6.jpg' WHEN 12 THEN 'image 7.jpg' WHEN 15 THEN 'image 8.jpg'
+  WHEN 16 THEN 'image 9.jpg' WHEN 5 THEN 'image 10.jpg' ELSE NULL END;
