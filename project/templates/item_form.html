@@ -52,21 +52,11 @@
             <label for="sensitivity_note" class="form-label">Cultural sensitivity note</label>
             <textarea class="form-control" id="sensitivity_note" name="sensitivity_note" rows="3">{{ f.get('sensitivity_note', '') }}</textarea>
         </div>
-        <div class="col-md-6">
-            <label for="access_level" class="form-label">Access level</label>
-            <select class="form-select" id="access_level" name="access_level" required>
-                {% for level in access_levels %}
-                <option{% if f.get('access_level') == level %} selected{% endif %}>{{ level }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-6">
-            <label for="review_status" class="form-label">Review status</label>
-            <select class="form-select" id="review_status" name="review_status" required>
-                {% for status in review_statuses %}
-                <option{% if f.get('review_status') == status %} selected{% endif %}>{{ status }}</option>
-                {% endfor %}
-            </select>
+        <div class="col-12">
+            <p class="form-text mb-0">
+                Access level: <strong>{% if editing %}{{ f.get('access_level', '') }}{% else %}Under review{% endif %}</strong>.
+                The access level is only changed when a Community Reviewer/Elder or Admin records a review decision.
+            </p>
         </div>
         <div class="col-12">
             <label for="image_file" class="form-label">Image file name</label>

@@ -8,7 +8,7 @@ from datetime import date, datetime  # used to check the visit date
 def check_item_form(form):
     errors = []
     for field, label in (('title', 'a title'), ('author', 'an author'), ('type_name', 'an item type'),
-                         ('com_name', 'a community'), ('access_level', 'an access level')):
+                         ('com_name', 'a community')):
         if not form.get(field, '').strip():
             errors.append('Please enter ' + label + '.') if field in ('title', 'author') else \
                 errors.append('Please choose ' + label + '.')

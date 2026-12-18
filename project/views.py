@@ -95,7 +95,6 @@ def index():
 # gets the lists that fill the dropdown boxes on the item form
 def item_form_context(**extra):
     return dict(item_types=data.get_item_types(), communities=data.get_communities(),
-                access_levels=data.ACCESS_LEVELS, review_statuses=data.REVIEW_STATUSES,
                 protocols=data.get_protocols(), **extra)
 
 
@@ -128,7 +127,7 @@ def edit_item(item_id):
         if errors:
             for message in errors:
                 flash(message, 'danger')
-            form_values = dict(request.form, item_id=item_id, protocols=data.protocol_names(request.form.getlist("protocols")))
+            form_values = dict(request.form, item_id=item_id, access_level=existing['access_level'], protocols=data.protocol_names(request.form.getlist("protocols")))
             return render_template("item_form.html", editing=True, item=form_values, **item_form_context()), 400
         data.save_item(request.form, request.form.getlist('protocols'), item_id)
         flash('Changes saved.', 'success')

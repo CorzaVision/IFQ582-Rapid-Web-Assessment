@@ -12,8 +12,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from project import mysql  # the connection to the database, set up in project/__init__.py
 
-ACCESS_LEVELS = ['Public', 'Restricted', 'Private']
-REVIEW_STATUSES = ['Pending', 'Under review', 'Reviewed']
+ACCESS_LEVELS = ['Public', 'Restricted', 'Private']  # what a review decision can set, new items start as 'Under review'
 
 
 def _run(sql, params=(), fetch='all'):
@@ -64,17 +63,21 @@ def protocol_names(ids):
 
 
 # these get, save and delete items
-# the database spells it 'sensitiy_note', so this renames it to the right spelling for the pages
-ITEM_COLUMNS = ('item_id, title, author, publish_date, item_description, sensitiy_note AS sensitivity_note, '
-                'type_name, com_name, language_group, image_file, access_level, review_status')
+# review_status is worked out: Under review, Reviewed (a decision with a reason is recorded) or Not reviewed
+ITEM_COLUMNS = ('item_id, title, author, publish_date, item_description, sensitivity_note, '
+                'type_name, com_name, language_group, image_file, access_level, '
+                "CASE WHEN access_level = 'Under review' THEN 'Under review' "
+                'WHEN EXISTS (SELECT 1 FROM assessment a WHERE a.item_id = items.item_id AND a.decision_reason IS NOT NULL) '
+                "THEN 'Reviewed' ELSE 'Not reviewed' END AS review_status")
 
 
 def visible_levels(role):
     """says which items each type of user is allowed to see
     not logged in: Public only, Public user: Public and Restricted, Staff, Elder, Admin: everything
+    (items still Under review are only shown to Staff, Elders and Admin)
         """
     if role in ('Library Staff', 'Community Reviewer/Elder', 'Admin'):
-        return ('Public', 'Restricted', 'Private')
+        return ('Public', 'Restricted', 'Private', 'Under review')
     if role == 'Public':
         return ('Public', 'Restricted')
     return ('Public',)
@@ -122,24 +125,30 @@ def _set_item_protocols(item_id, protocol_ids):
 
 def save_item(data, protocol_ids, item_id=None):
     # saves an item: adds a new one if there is no item number, otherwise updates that item
+    # the access level is never set here: new items start 'Under review' and only a review decision changes it
     values = [data.get(f, '').strip() for f in ('title', 'author', 'item_description', 'sensitivity_note', 'type_name',
-                                                'com_name', 'language_group', 'image_file', 'access_level', 'review_status')]
+                                                'com_name', 'language_group', 'image_file')]
     publish_date = data.get('publish_date', '').strip() or None
     if item_id is None:
-        item_id = _run('INSERT INTO items (title, author, item_description, sensitiy_note, type_name, com_name, '
-                       'language_group, image_file, access_level, review_status, publish_date) '
-                       'VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)', values + [publish_date], None)
+        item_id = _run('INSERT INTO items (title, author, item_description, sensitivity_note, type_name, com_name, '
+                       'language_group, image_file, publish_date, access_level, community_id) '
+                       "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Under review', "
+                       '(SELECT community_id FROM community WHERE com_name = %s))', values + [publish_date, values[5]], None)
     else:
-        _run('UPDATE items SET title=%s, author=%s, item_description=%s, sensitiy_note=%s, type_name=%s, com_name=%s, '
-             'language_group=%s, image_file=%s, access_level=%s, review_status=%s, publish_date=%s WHERE item_id=%s',
-             values + [publish_date, item_id], None)
+        _run('UPDATE items SET title=%s, author=%s, item_description=%s, sensitivity_note=%s, type_name=%s, com_name=%s, '
+             'language_group=%s, image_file=%s, publish_date=%s, community_id=(SELECT community_id FROM community WHERE com_name = %s) '
+             'WHERE item_id=%s', values + [publish_date, values[5], item_id], None)
+    _run('DELETE FROM item_community WHERE item_id = %s', (item_id,), None)
+    _run('INSERT INTO item_community (item_id, community_id) SELECT item_id, community_id FROM items '
+         'WHERE item_id = %s AND community_id IS NOT NULL', (item_id,), None)
     _set_item_protocols(item_id, protocol_ids)
     return get_item(item_id)
 
 
 def delete_item(item_id):
     # deletes an item, after first deleting the comments, requests and protocols that belong to it
-    _run('DELETE FROM comments WHERE assessment_id IN (SELECT assessment_id FROM assessment WHERE item_id = %s)', (item_id,), None)
+    for table in ('comments', 'assessment_participant'):
+        _run(f'DELETE FROM {table} WHERE assessment_id IN (SELECT assessment_id FROM assessment WHERE item_id = %s)', (item_id,), None)
     for table in ('assessment', 'view_request', 'item_protocol', 'item_community'):
         _run(f'DELETE FROM {table} WHERE item_id = %s', (item_id,), None)
     _run('DELETE FROM items WHERE item_id = %s', (item_id,), None)
@@ -186,15 +195,17 @@ def check_login(email, password):
 
 def create_user(username, email, password):
     # creates a new account, the password is saved scrambled, and the role is always Public so nobody can sign up as an Admin
-    user_id = _run('INSERT INTO users (username, password_hash, email, role_name, isActive) VALUES (%s, %s, %s, %s, 1)',
-                   (username.strip(), generate_password_hash(password), email.strip(), 'Public'), None)
+    user_id = _run('INSERT INTO users (username, password_hash, email, role_name, role_id, isActive) '
+                   "VALUES (%s, %s, %s, 'Public', (SELECT role_id FROM user_roles WHERE role_name = 'Public'), 1)",
+                   (username.strip(), generate_password_hash(password), email.strip()), None)
     return get_user(user_id)
 
 
 def update_user(user_id, role_name, is_active):
     # changes a user's role and whether they can log in
     if role_name in get_roles():
-        _run('UPDATE users SET role_name = %s, isActive = %s WHERE user_id = %s', (role_name, 1 if is_active else 0, user_id), None)
+        _run('UPDATE users SET role_name = %s, role_id = (SELECT role_id FROM user_roles WHERE role_name = %s), isActive = %s '
+             'WHERE user_id = %s', (role_name, role_name, 1 if is_active else 0, user_id), None)
     return get_user(user_id)
 
 
@@ -279,9 +290,12 @@ def add_comment(item_id, user, text):
 def record_decision(item_id, access_level, reason, protocol_ids, decided_by_user_id):
     # saves the Elder's final decision: the item's new access level, the reason, and the protocols ticked
     assessment_id = _assessment_id(item_id)
-    _run("UPDATE items SET access_level = %s, review_status = 'Reviewed' WHERE item_id = %s", (access_level, item_id), None)
-    _run('UPDATE assessment SET final_decision = %s, decision_reason = %s WHERE assessment_id = %s',
+    _run('UPDATE items SET access_level = %s WHERE item_id = %s', (access_level, item_id), None)
+    _run('UPDATE assessment SET access_level = %s, decision_reason = %s WHERE assessment_id = %s',
          (access_level, reason.strip(), assessment_id), None)
+    # remembers who took part in this assessment
+    _run('INSERT IGNORE INTO assessment_participant (assessment_id, user_id) VALUES (%s, %s)',
+         (assessment_id, decided_by_user_id), None)
     _set_item_protocols(item_id, protocol_ids)
     # also writes the decision as a comment so the page shows who decided it and when
     _run('INSERT INTO comments (assessment_id, user_id, comm_text, posted_at) VALUES (%s, %s, %s, NOW())',

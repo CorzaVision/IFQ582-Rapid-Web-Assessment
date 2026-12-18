@@ -73,7 +73,8 @@ New users can sign up on the Register page and become Public Users.
 Guest            Browse and search public items, view public item details.
 Public User      Also sees restricted items, requests access to an item,
                  and views their own requests (My requests).
-Library Staff    Sees all items, creates, edits and deletes items,
+Library Staff    Sees all items, creates, edits and deletes items
+                 (new items start as "Under review"),
                  views the assessment page, views access requests (cannot approve or reject).
 Community        Sees all items, opens the assessment page for an item,
 Reviewer/Elder   adds comments, records the review decision (access level,
@@ -126,5 +127,7 @@ project/database.sql      database script
 - Port already in use: close any other app using port 5000.
 - The page looks unstyled: Bootstrap loads from a CDN, so an internet
   connection is needed.
+
+
 
 
