@@ -20,10 +20,10 @@
 
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     {% if can('edit_items') %}
-                    <a href="{{ url_for('edit_item', item_id=item.item_id) }}" class="btn btn-sm btn-outline-dark">Edit item</a>
+                    <a href="{{ url_for('main.edit_item', item_id=item.item_id) }}" class="btn btn-sm btn-outline-dark">Edit item</a>
                     {% endif %}
                     {% if can('assessment') %}
-                    <a href="{{ url_for('assessment', item_id=item.item_id) }}" class="btn btn-sm btn-outline-dark">Assess item</a>
+                    <a href="{{ url_for('main.assessment', item_id=item.item_id) }}" class="btn btn-sm btn-outline-dark">Assess item</a>
                     {% endif %}
                 </div>
 
@@ -73,7 +73,7 @@
                 {% if my_request.decision_note %}<br>Staff note: {{ my_request.decision_note }}{% endif %}
             </div>
             {% else %}
-            <form class="row g-3" method="post" action="{{ url_for('request_access', item_id=item.item_id) }}">
+            <form class="row g-3" method="post" action="{{ url_for('main.request_access', item_id=item.item_id) }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-4">
                     <label for="visitDate" class="form-label">Visit date</label>

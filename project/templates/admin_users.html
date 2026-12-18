@@ -20,7 +20,7 @@
             <tr>
                 <td>{{ u.username }}<br><span class="small text-muted text-break">{{ u.email }}</span></td>
                 <td>
-                    <form class="d-flex flex-column flex-lg-row gap-2 align-items-lg-center" method="post" action="{{ url_for('update_user', user_id=u.user_id) }}">
+                    <form class="d-flex flex-column flex-lg-row gap-2 align-items-lg-center" method="post" action="{{ url_for('main.update_user', user_id=u.user_id) }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div>
                             <label for="role-{{ u.user_id }}" class="visually-hidden">Role for {{ u.username }}</label>

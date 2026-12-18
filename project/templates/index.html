@@ -24,7 +24,7 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2 class="mb-0">Items</h2>
                 {% if can('edit_items') %}
-                <a href="{{ url_for('new_item') }}" class="btn btn-dark">Add item</a>
+                <a href="{{ url_for('main.new_item') }}" class="btn btn-dark">Add item</a>
                 {% endif %}
             </div>
             <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filter by category">
@@ -49,7 +49,7 @@
                             <h3 class="card-title h5">{{ item.title }}</h3>
                             <p class="card-text">{{ item.item_description }}</p>
                             <p class="card-type text-muted small">{{ item.type_name }}</p>
-                            <a href="{{ url_for('item', item_id=item.item_id) }}" class="btn btn-dark mt-auto align-self-start">View item</a>
+                            <a href="{{ url_for('main.item', item_id=item.item_id) }}" class="btn btn-dark mt-auto align-self-start">View item</a>
                         </div>
                     </div>
                 </div>
@@ -57,7 +57,7 @@
             </div>
             {% else %}
             <div class="alert alert-info" role="alert">
-                No items match your search. Try a different word or <a href="{{ url_for('index') }}" class="alert-link">clear the filters</a>.
+                No items match your search. Try a different word or <a href="{{ url_for('main.index') }}" class="alert-link">clear the filters</a>.
             </div>
             {% endif %}
         </section>

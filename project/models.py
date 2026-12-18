@@ -1,30 +1,19 @@
 """this file is the only place that talks to the MySQL database
 
-main.py asks for something, like "get item 6", a function here gets or saves it
+views.py asks for something, like "get item 6", a function here gets or saves it
 in the database and sends the answer back to show on the page
-the database login is read from the computer's settings, so no password is saved in GitHub
+the database login is set in project/__init__.py
 """
 # libraries are ready-made code we borrow so we don't write everything ourselves
-import os  # reads the database login from the computer's settings
 from datetime import datetime  # gets the current date and time
 
-import mysql.connector  # the library that connects Python to the MySQL database
 # werkzeug scrambles passwords and checks a typed password against the scrambled one
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from project import mysql  # the connection to the database, set up in project/__init__.py
+
 ACCESS_LEVELS = ['Public', 'Restricted', 'Private']
 REVIEW_STATUSES = ['Pending', 'Under review', 'Reviewed']
-
-
-# opens a connection to the database
-def _connect():
-    return mysql.connector.connect(
-        host=os.environ.get('DB_HOST', '127.0.0.1'),
-        port=int(os.environ.get('DB_PORT', '3306')),
-        user=os.environ.get('DB_USER', 'root'),
-        password=os.environ.get('DB_PASSWORD', ''),
-        database=os.environ.get('DB_NAME', 'silverpinelibdb'),
-    )
 
 
 def _run(sql, params=(), fetch='all'):
@@ -32,18 +21,17 @@ def _run(sql, params=(), fetch='all'):
     every function below uses this, typed values are kept separate from the instruction,
     so nothing a user types can change what it does
         """
-    connection = _connect()
+    cursor = mysql.connection.cursor()  # each row comes back labelled by column name
     try:
-        cursor = connection.cursor(dictionary=True)    # each row comes back labelled by column name
         cursor.execute(sql, params)
         if fetch == 'all':
-            return cursor.fetchall()
+            return list(cursor.fetchall())
         if fetch == 'one':
             return cursor.fetchone()
-        connection.commit()                            # saves the change
+        mysql.connection.commit()                      # saves the change
         return cursor.lastrowid
     finally:
-        connection.close()
+        cursor.close()
 
 
 def _day(value):
@@ -254,15 +242,14 @@ def add_request(item_id, user_id, purpose, visit_date):
 def decide_request(request_id, status, note, decided_by_user_id):
     """approves or rejects a request, this only works while it is still Pending,
     so a request can't be decided twice"""
-    connection = _connect()
+    cursor = mysql.connection.cursor()
     try:
-        cursor = connection.cursor()
         cursor.execute('UPDATE view_request SET view_status=%s, decision_note=%s, decided_by_user_id=%s, decided_at=NOW() '
                        "WHERE request_id=%s AND view_status='Pending'", (status, note.strip(), decided_by_user_id, request_id))
-        connection.commit()
+        mysql.connection.commit()
         return True if cursor.rowcount else None       # nothing changed means it was already decided
     finally:
-        connection.close()
+        cursor.close()
 
 
 # these handle comments and the Elder's final decision
@@ -289,9 +276,13 @@ def add_comment(item_id, user, text):
          (_assessment_id(item_id), user['user_id'], text.strip(), datetime.now().strftime('%Y-%m-%d %H:%M:%S')), None)
 
 
-def record_decision(item_id, access_level, reason, protocol_ids):
+def record_decision(item_id, access_level, reason, protocol_ids, decided_by_user_id):
     # saves the Elder's final decision: the item's new access level, the reason, and the protocols ticked
+    assessment_id = _assessment_id(item_id)
     _run("UPDATE items SET access_level = %s, review_status = 'Reviewed' WHERE item_id = %s", (access_level, item_id), None)
     _run('UPDATE assessment SET final_decision = %s, decision_reason = %s WHERE assessment_id = %s',
-         (access_level, reason.strip(), _assessment_id(item_id)), None)
+         (access_level, reason.strip(), assessment_id), None)
     _set_item_protocols(item_id, protocol_ids)
+    # also writes the decision as a comment so the page shows who decided it and when
+    _run('INSERT INTO comments (assessment_id, user_id, comm_text, posted_at) VALUES (%s, %s, %s, NOW())',
+         (assessment_id, decided_by_user_id, 'Decision: ' + access_level + '. ' + reason.strip()), None)

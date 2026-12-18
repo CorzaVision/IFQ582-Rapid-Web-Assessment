@@ -251,7 +251,7 @@ def add_comment(item_id, user, text):
         'posted_at': datetime.now().strftime('%Y-%m-%d %H:%M'), 'comm_text': text.strip()})
 
 
-def record_decision(item_id, access_level, reason, protocol_ids):
+def record_decision(item_id, access_level, reason, protocol_ids, decided_by_user_id=None):
     item = get_item(item_id)
     item['access_level'] = access_level
     item['review_status'] = 'Reviewed'

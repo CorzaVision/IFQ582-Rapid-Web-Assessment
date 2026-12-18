@@ -22,7 +22,7 @@
         <tbody>
             {% for r in requests %}
             <tr>
-                <td><a href="{{ url_for('item', item_id=r.item_id) }}">{{ r.title }}</a></td>
+                <td><a href="{{ url_for('main.item', item_id=r.item_id) }}">{{ r.title }}</a></td>
                 <td>{{ r.purpose }}</td>
                 <td>{{ r.visit_date }}</td>
                 <td>{{ r.submitted_at }}</td>
@@ -36,5 +36,5 @@
 <div class="alert alert-info" role="alert">You haven't made any requests yet.</div>
 {% endif %}
 
-<p class="text-muted small">Want to request an item? Browse the <a href="{{ url_for('index') }}">collection</a> and open a restricted item.</p>
+<p class="text-muted small">Want to request an item? Browse the <a href="{{ url_for('main.index') }}">collection</a> and open a restricted item.</p>
 {% endblock %}

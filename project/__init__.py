@@ -10,6 +10,7 @@ def create_app():
     app.config['MYSQL_PASSWORD'] = 'password'
     app.config['MYSQL_DB'] = 'silverpinelibdb'
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
+    app.config['SECRET_KEY'] = 'silverpine-library-2026-secret'  # needed for login and messages
 
     mysql.init_app(app)
 

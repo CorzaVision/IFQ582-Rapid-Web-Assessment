@@ -7,7 +7,7 @@
 {% set f = item or {} %}
 <h1 class="h2 mb-4">{% if editing %}Edit item{% else %}Add a new item{% endif %}</h1>
 
-<form method="post" action="{% if editing %}{{ url_for('edit_item', item_id=item.item_id) }}{% else %}{{ url_for('new_item') }}{% endif %}" novalidate>
+<form method="post" action="{% if editing %}{{ url_for('main.edit_item', item_id=item.item_id) }}{% else %}{{ url_for('main.new_item') }}{% endif %}" novalidate>
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="row g-3">
         <div class="col-md-8">
@@ -85,13 +85,13 @@
     </div>
     <div class="mt-4 d-flex gap-2">
         <button type="submit" class="btn btn-dark">{% if editing %}Save changes{% else %}Add item{% endif %}</button>
-        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Cancel</a>
+        <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
 
 {% if editing %}
 <hr class="my-4">
-<form method="post" action="{{ url_for('delete_item', item_id=item.item_id) }}" onsubmit="return confirm('Delete this item? This cannot be undone.');">
+<form method="post" action="{{ url_for('main.delete_item', item_id=item.item_id) }}" onsubmit="return confirm('Delete this item? This cannot be undone.');">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="btn btn-outline-danger">Delete item</button>
 </form>
