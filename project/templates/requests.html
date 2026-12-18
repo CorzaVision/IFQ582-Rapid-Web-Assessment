@@ -33,7 +33,7 @@
                     <span class="badge {% if r.view_status == 'Approved' %}bg-success{% elif r.view_status == 'Rejected' %}bg-danger{% else %}badge-pending{% endif %}">{{ r.view_status }}</span>
                 </td>
                 <td>
-                    {% if r.view_status == 'Pending' %}
+                    {% if r.view_status == 'Pending' and can('decide') %}
                     <form method="post" action="{{ url_for('main.decide_request', request_id=r.request_id) }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <label for="note-{{ r.request_id }}" class="visually-hidden">Reason for decision</label>
@@ -41,6 +41,8 @@
                         <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-success">Approve</button>
                         <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
                     </form>
+                    {% elif r.view_status == 'Pending' %}
+                    <span class="text-muted small">Waiting for a reviewer</span>
                     {% else %}
                     <span class="text-muted small">Decided by {{ r.decided_by }}</span>
                     {% endif %}

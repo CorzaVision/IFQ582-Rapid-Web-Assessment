@@ -48,7 +48,7 @@ PERMISSIONS = {
     # Library Staff = the people who run the library
     'assessment':     ('Library Staff', 'Community Reviewer/Elder', 'Admin'),  # assessment pages and comments
     'decide':         ('Community Reviewer/Elder', 'Admin'),                   # final access decision
-    'requests':       ('Library Staff', 'Admin'),                              # review access requests
+    'requests':       ('Library Staff', 'Community Reviewer/Elder', 'Admin'),  # see access requests
     'edit_items':     ('Library Staff', 'Admin'),                              # add, edit and delete items
     'request_access': ('Public',),                                             # ask to view a restricted item
     'my_requests':    ('Public',),                                             # see my own requests
@@ -274,7 +274,7 @@ def requests():
 
 # Staff approve or reject a request
 @main.route('/requests/<int:request_id>/decide', methods=['POST'])
-@require_permission('requests')
+@require_permission('decide')
 def decide_request(request_id):
     decision = request.form.get('decision', '')
     if decision not in ('Approved', 'Rejected'):
